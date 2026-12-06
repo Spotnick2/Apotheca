@@ -740,6 +740,36 @@ def offered_item_ids(out):
     return ids
 
 
+# A profession requirement's skill line: the ID GetProfessionInfo returns
+# (7th value), measured as the parent line (Enchanting 333 on 70334,
+# docs/FOREVER-PROBE.md), from SkillLine 71309. Forever's child lines
+# (2937-2948) are not what it returns.
+PROFESSION_LINES = {
+    'Alchemy': 171, 'Blacksmithing': 164, 'Cooking': 185, 'Enchanting': 333,
+    'Engineering': 202, 'First Aid': 129, 'Fishing': 356, 'Herbalism': 182,
+    'Leatherworking': 165, 'Mining': 186, 'Skinning': 393, 'Tailoring': 197,
+}
+REQUIRES_SKILL = re.compile(r'Requires ([A-Z][A-Za-z ]+?) \((\d+)\)')
+
+
+def requirements(rows, offered):
+    """{id: (level, skill line or None, rank, name)} for each offered item
+    that requires a level above 1 or a profession rank (#133): the
+    character's own requirements, which only a level-up or a skill-up
+    changes. Other "Requires" lines (a reputation, a campfire, a holiday)
+    are not read: the client decides those when the item is used."""
+    req = {}
+    for r in rows:
+        if r['id'] not in offered:
+            continue
+        m = REQUIRES_SKILL.search(r['tip'])
+        line = PROFESSION_LINES.get(m.group(1)) if m else None
+        rank = int(m.group(2)) if line else 0
+        if r['lvl'] > 1 or line:
+            req[r['id']] = (r['lvl'], line, rank, r['name'])
+    return req
+
+
 # ------------------------------------------------------------------
 # Emit Lua
 # ------------------------------------------------------------------
@@ -949,6 +979,20 @@ def emit(out, build_id, src):
             w('    [%d] = { map = %s, name = "%s" },' % (k, z[0] if z[0] else 'nil', z[1]))
     w('}')
     w('')
+
+    w('-- What the character needs to use an offered item (#133): level = the')
+    w('-- required level; skill = a profession\'s skill line (7th value of')
+    w('-- GetProfessionInfo) and rank its required rank. Items needing neither')
+    w('-- (level 1, no profession) are not listed.')
+    w('D.REQUIRES = {')
+    for k in sorted(out['REQUIRES']):
+        lvl, line, rank, name = out['REQUIRES'][k]
+        parts = ['level = %d' % lvl] if lvl > 1 else []
+        if line:
+            parts += ['skill = %d' % line, 'rank = %d' % rank]
+        w('    [%d] = { %s },  -- %s' % (k, ', '.join(parts), name))
+    w('}')
+    w('')
     return '\n'.join(L)
 
 
@@ -996,6 +1040,7 @@ if __name__ == '__main__':
     out['XP_WELL_FED_SPELLS'] = xp_auras(wellfed, out['XP_FOOD'])
     out['WELL_FED_SPELLS'] = sorted(wellfed)
     out['ORDINARY_WELL_FED_SPELLS'] = ordinary_well_fed(wellfed, out['XP_WELL_FED_SPELLS'])
+    out['REQUIRES'] = requirements(rows + misc, offered_item_ids(out))
     lua = emit(out, build_id.group(1) if build_id else '?', src.replace('\\', '/'))
     open('ApothecaItems.lua', 'w', encoding='utf-8', newline='\r\n').write(lua)
     for k, v in out.items():

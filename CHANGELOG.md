@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+- **The bar offers what your character can use.** Carrying a stronger potion, food, drink, scroll, elixir or bandage than your level or First Aid allows (a Major Healing Potion at level 20, a Heavy Runecloth Bandage with First Aid 1) put that item on the button, and clicking it or its key did nothing. The button now offers the strongest one you can use, and switches to the stronger one when you level up or your First Aid goes up (after combat, if you're fighting). An item that's only waiting on a cooldown, or on Recently Bandaged, stays on its button as before.
+
 ## v2.14.0 - 2026-12-06
 
 ### Fixed

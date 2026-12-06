@@ -7,6 +7,9 @@ local H = dofile("tests/harness.lua")
 
 WoW.AddItem(0, 1, 13444, 5, "Major Mana Potion")
 WoW.AddItem(0, 2, 14530, 10, "Heavy Runecloth Bandage")
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 local db = ApothecaDB.profiles[ApothecaDB.activeProfile]
 local B = Apotheca.buttons

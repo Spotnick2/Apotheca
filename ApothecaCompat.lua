@@ -443,6 +443,33 @@ function API.ItemUsable(itemID)
     return usable and true or false
 end
 
+-- The player's profession ranks: { [skill line] = rank } (#133), or nil
+-- when unknown. GetProfessions answers on 70334 with the professions'
+-- skill line indices, and GetProfessionInfo's 7th value is the skill line
+-- (docs/FOREVER-PROBE.md). It returned nil x7 for everyone on 70009, and
+-- nil x7 is also a character with no profession: that is unknown here, so
+-- a client that stops answering never hides an item.
+function API.ProfessionRanks()
+    local ok, ranks = pcall(function()
+        local idx = { GetProfessions() }
+        local out, any = {}, false
+        for i = 1, 7 do
+            local p = idx[i]
+            if p ~= nil and not (issecretvalue and issecretvalue(p)) then
+                local _, _, rank, _, _, _, line = GetProfessionInfo(p)
+                if issecretvalue and (issecretvalue(rank) or issecretvalue(line)) then return nil end
+                if type(rank) == "number" and type(line) == "number" then
+                    out[line] = rank
+                    any = true
+                end
+            end
+        end
+        return any and out or nil
+    end)
+    if ok then return ranks end
+    return nil
+end
+
 -- Does this hand carry a temporary coating (poison, oil, stone)? true /
 -- false, or nil when the read is refused or secret. Any coating counts:
 -- which one is on is not measured yet (enchant IDs, #24).

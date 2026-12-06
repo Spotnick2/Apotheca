@@ -225,6 +225,8 @@ check(btn().itemID == 1082, "XP Food holds the Intellect XP food")
 -- Nothing but XP food held: Buff Food has nothing to offer. (A hidden
 -- button keeps its last itemID, so check the bar, not the field.)
 check(not bf:IsShown(), "Buff Food does not offer XP food while XP Food offers one")
+-- Level 45, so the level-40 and level-45 foods below can be eaten (#133).
+WoW.level = 45
 WoW.AddItem(0, 6, 21023, 2, "Dirge's Kickin' Chimaerok Chops")
 update()
 eq(bf.itemID, 21023, "Buff Food offers the non-XP buff food instead")
@@ -279,17 +281,24 @@ WoW.SetAura("HELPFUL", "Well Fed", 1248422)              -- XP buff up
 check(not bfGlowing(), "with the XP Well Fed up, Buff Food does not glow either")
 WoW.auras.HELPFUL = {}
 WoW.fire("READY_CHECK_FINISHED")
--- XP Food offering nothing (every XP food held is above the level): Buff
--- Food offers the XP food as usual. The level-1 XP foods leave the bags.
+-- XP food above the level: neither button offers it, since it can't be
+-- eaten yet (#133; before, Buff Food offered it). The level-1 XP foods
+-- leave the bags.
 local saved = {}
 for _, slot in ipairs({ 1, 2, 4 }) do saved[slot], WoW.bags[0][slot] = WoW.bags[0][slot], nil end
 WoW.level = 3
 prof.buffFoodPriority = { HEALER = { "intellect" } }
 update()
 check(not btn():IsShown(), "level 3 with only level-5 XP food: XP Food offers nothing")
-check(bf:IsShown() and bf.itemID == 1082, "so Buff Food offers the XP food (Redridge Goulash) as usual")
-for slot, v in pairs(saved) do WoW.bags[0][slot] = v end
+check(not bf:IsShown(), "and neither does Buff Food: Redridge Goulash needs level 5 (#133)")
+-- XP Food offering nothing because it is switched off: Buff Food offers
+-- the XP food as usual.
 WoW.level = 5
+prof.xpFood.enabled = false
+update()
+check(bf:IsShown() and bf.itemID == 1082, "XP Food off: Buff Food offers the XP food (Redridge Goulash) as usual")
+prof.xpFood.enabled = true
+for slot, v in pairs(saved) do WoW.bags[0][slot] = v end
 prof.buffFoodPriority = { HEALER = { "intellect", "stamina" } }
 update()
 

@@ -424,7 +424,14 @@ function GetProfessions()
     local p = WoW.professions
     return p[1], p[2], p[3], p[4], p[5], p[6], p[7]
 end
-function GetProfessionInfo() return nil end
+-- WoW.professionInfo[index] = { rank, skill line }: Retail's tuple, as
+-- measured on 70334 (name, icon, rank, max rank, spells, offset, line).
+WoW.professionInfo = {}
+function GetProfessionInfo(index)
+    local p = WoW.professionInfo[index]
+    if not p then return nil end
+    return "Profession " .. p[2], 136243, p[1], 300, 1, 0, p[2]
+end
 function C_Spell.GetSpellSubtext() return nil end
 function C_Spell.GetSpellTexture(id) return WoW.knownSpells[id] and 136243 or nil end
 -- Key bindings: WoW.bindings[action] = key.

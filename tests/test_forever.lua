@@ -8,6 +8,9 @@ WoW.AddItem(0, 1, 13444, 5, "Major Mana Potion")
 WoW.AddItem(0, 2, 5512, 1, "Minor Healthstone")
 WoW.AddItem(0, 3, 9421, 1, "Major Healthstone")
 WoW.AddItem(5, 1, 3928, 7, "Superior Healing Potion")   -- reagent bag, bag 5
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 
 ------------------------------------------------------------
