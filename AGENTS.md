@@ -6,7 +6,7 @@
 
 **TBC Classic Anniversary is no longer supported.** v1.0.5 was the final TBC release; it stays on CurseForge for Anniversary players, and the code is archived on the `tbc-anniversary` branch / `v1.0.5` tag. Do not add flavor branching for it.
 
-Read `C:\Projects\WoW\References\Docs\PORTING-TBC-TO-FOREVER.md` before touching an unfamiliar API, and `docs/FOREVER-PROBE.md` for what was measured in game for this addon. The full declared API surface is `C:\Projects\WoW\References\Forever\api\forever-api-<version>.<build>.md`: take the highest build (1.60.1.71037 when last checked).
+Read `C:\Projects\WoW\References\Docs\PORTING-TBC-TO-FOREVER.md` before touching an unfamiliar API, and `docs/FOREVER-PROBE.md` for what was measured in game for this addon. The full declared API surface is `C:\Projects\WoW\References\Forever\api\forever-api-<version>.<build>.md`: take the highest build (1.60.1.71309 when last checked).
 
 ## Repository Layout
 
@@ -194,8 +194,10 @@ There is **no local build step**. The addon runs directly in the WoW client.
 The live install on this machine is:
 
 ```
-C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns\Apotheca\
+C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Apotheca\
 ```
+
+This is the production Forever client (the beta is closed), and the one `Tools/deploy.ps1` targets by default; `-AddOnsPath` points it elsewhere.
 
 Deploy with `pwsh Tools/deploy.ps1`. It copies the TOC and every Lua file it lists, and writes `## Version: dev` into the installed TOC only.
 
