@@ -16,12 +16,6 @@ Apotheca = Apotheca or {}
 local API = {}
 Apotheca.API = API
 
--- The client build these adapters were measured against. On any other
--- build players get a one-line note at login (see Apotheca.lua). 71037:
--- the probe run in and out of combat, and the consumables re-scanned
--- (docs/FOREVER-PROBE.md, #114).
-API.MEASURED_ON_BUILD = 71037
-
 -- The last client build on which SavedVariables were written but never
 -- read back. Build 70009 fixed it (confirmed with a full exit and relaunch,
 -- 2026-09-25). On a build at or below this one, "no saved settings were
