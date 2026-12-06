@@ -143,27 +143,24 @@ WoW.fire("PLAYER_LOGIN")
 check(H.messagesMatching("no saved settings were loaded") == 1,
     "on a broken build (69977), players are told settings were not loaded")
 
--- On a build where the client loads settings (70009 and later), a missing
--- file is just a first install: no "not loaded" line.
-WoW.build, WoW.chat = "71037", {}
-WoW.fire("PLAYER_LOGIN")
-eq(H.messagesMatching("no saved settings were loaded"), 0,
-    "on the measured, fixed build, a first install prints no settings warning")
-
--- On a newer, unmeasured build the bug may be back: say it may be either
--- (/code-review of #17: a regression must reach players).
-WoW.build, WoW.chat = "70100", {}
-WoW.fire("PLAYER_LOGIN")
-eq(H.messagesMatching("may not load addon settings"), 1,
-    "on an unmeasured build, missing settings say the client may not load them")
+-- On any build where the client loads settings (70009 and later), a
+-- missing file is just a first install: nothing about settings, and
+-- nothing about the build either (#121: no addon announces the build it
+-- was checked on).
+for _, build in ipairs({ "70009", "71037", "70100", "99999" }) do
+    WoW.build, WoW.chat = build, {}
+    WoW.fire("PLAYER_LOGIN")
+    eq(H.messagesMatching("saved settings"), 0, "on " .. build .. ", a first install prints no settings line")
+    eq(H.messagesMatching("client build"), 0, "  nor any line about the client build")
+end
 
 -- Settings that did load print nothing about it, on any build.
 rawset(_G, "ApothecaDB", { svLoadCheck = 1 })
 WoW.fire("ADDON_LOADED", "Apotheca")
-WoW.chat = {}
+WoW.build, WoW.chat = "69977", {}
 WoW.fire("PLAYER_LOGIN")
 eq(H.messagesMatching("no saved settings were loaded"), 0,
-    "loaded settings print no warning, even on an unmeasured build")
+    "loaded settings print no warning, even on 69977")
 WoW.build = "71037"
 
 done("test_forever")

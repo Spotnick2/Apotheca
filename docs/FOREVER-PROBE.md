@@ -153,7 +153,6 @@ Talent-based detection would need a hand-made role map of every class's new tree
     - Wizard Oil went from +30 to +24, and Minor Wizard Oil from +15 to +8.
     - The Spellblasting, Frenzy and Mender's combat potions were retuned (not on the bar).
     - New: Shiny Silver Coin (286732).
-- `MEASURED_ON_BUILD` is bumped to **70009**.
 
 ## Full health / mana tint in game (#6), 2026-09-25, build 70009
 
@@ -266,13 +265,13 @@ Geometry in UIParent units (`ActionButton1` stays 45 x 45; the icon size is its 
 
 ## API dump 1.60.1.70338 (client built Oct 9), 2026-10-11
 
-Every API (90 names: the stubbed globals and each `C_*` call in the addon) and every event Apotheca uses is present in `forever-api-1.60.1.70338.md`, as it was in 70009; nothing was removed. Interface is still 16001. No behaviour was re-measured on this build, so `MEASURED_ON_BUILD` stays 70009.
+Every API (90 names: the stubbed globals and each `C_*` call in the addon) and every event Apotheca uses is present in `forever-api-1.60.1.70338.md`, as it was in 70009; nothing was removed. Interface is still 16001. No behaviour was re-measured on this build.
 
 ## Build 1.60.1.70790 (client built Nov 3), 2026-11-06
 
 - **API dump** `forever-api-1.60.1.70790.md`, diffed against 70338: documented functions +24 -7, events +8 -2, widget methods unchanged. None of it touches Apotheca. The removals are gamepad targeting, the Forever experience preset and SD/HD toggle (re-signatured), mail transfer info and title icons (re-signatured). `PLAYER_LEVEL_UP` gained a trailing `spiritDelta`, which Apotheca ignores.
 - Every stubbed global (48), every `C_*` call in the addon (18) and every event it registers (34) is in the 70790 dump. Interface is still 16001.
-- **No probe run.** The owner has played with Apotheca on this build since launch with nothing wrong, and judged that enough: `MEASURED_ON_BUILD` is bumped to **70790** on that evidence and the API check (#88). The secret-value, aura and click-edge findings above were last measured on 70009.
+- **No probe run.** The owner has played with Apotheca on this build since launch with nothing wrong, and judged that enough, with the API check (#88). The secret-value, aura and click-edge findings above were last measured on 70009.
 - The item data is still generated from the 70009 consumable scan. Items Blizzard added or changed since then are not in it until a re-scan (`/fp steps apo scan`).
 
 ## The Mage Scrolls wheel (#94), 2026-11-09, build 70862
@@ -305,7 +304,6 @@ Not measured yet: the wheel **in combat** (the combat steps were skipped or done
   - New copies of existing items, under new IDs. Account-bound: the Minor, Lesser and Greater Healing Potions and the Minor and Lesser Mana Potions ("cannot be used in profession recipes or quest turn-ins"), a Rough and an Elemental Sharpening Stone, Tender Wolf Steak and Grilled Squid (XP food, no level requirement), Roasted Quail and Morning Glory Dew. Not bound: a second Superior Healing Potion and Superior Mana Potion (288896, 288897).
   - Drinks restore a little more: Conjured Spring Water and its tier go from 1292 to 1344 mana, and the lower tiers rise alike.
   - **New: the "Endless" elixirs** (289082 to 289334: Power, Healing, Rapidity, Opportunity, Intellect, Mana, Growth, Experience). They last 1 hour, give percentages (damage 3%, healing 2%, haste 4%, crit 4%, Intellect 2%, mana regeneration 30%, experience 200%) and most stack up to 5 times. Wowhead knows them with no source. They're reported as skipped, since no role profile ranks percentages. The generator read "Intellect by 2%" as +2 Intellect, so a percentage is now never a flat stat.
-- `MEASURED_ON_BUILD` is bumped to **70959**.
 
 ## Visibility in combat (#110), 2026-11-18, build 70959
 
@@ -325,11 +323,10 @@ Not measured yet: the wheel **in combat** (the combat steps were skipped or done
   - The five Forever fruits (249791 to 249795) still load no item data, so their 69977 rows are carried over again.
   - The other differences from 70959 are a spell description the client had cached or not (the TSV's `|| DESC:` suffix), not a change to the items.
 - **The realm is hidden** since the 2026-11-20 server hotfix (porting guide). The 2.12.0 migration (#115) ran at this login without error: the character's `ApothecaCharDB.profile` is `Global`, and this account only ever used Global.
-- `MEASURED_ON_BUILD` is bumped to **71037**.
 
 ## Item data from build 1.60.1.71309, 2026-12-06 (#123)
 
-Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: no `MEASURED_ON_BUILD`, `WoW.build` or `kit.pin` bump.
+Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: no `WoW.build` or `kit.pin` bump.
 
 - **Mana Agate is not a consumable.** The client's Item table files it under Armor > Miscellaneous (ClassID 4, Subclass 0), where Mana Jade, Citrine and Ruby are Consumable > Other (0/8). The scan kept classID 0 only, so Agate (level 23, 375 to 425 mana) was never in the data and a mage under 38 had no Mana Gem button. The scan now also keeps every unequippable Armor > Miscellaneous item (28 on 71309: Agate, the warlock Firestones and Spellstones, toys, upgrade seals), the export writes the class as an 8th TSV column, and the generator reads them only for the mana gems.
   - Its first tooltip had no Use line, and scan2 skipped it: scan2 picks items by consumable subclass, which a class-4 item never has (the #16 trap again). scan2 now takes every class-4 item.
