@@ -70,6 +70,9 @@ def num(s):
     return int(s.replace(',', ''))
 
 
+PARTIAL = []   # (id, name) of rows whose only Use text is partial, from load()
+
+
 def load(path):
     rows = []
     for line in open(path, encoding='utf-8'):
@@ -79,12 +82,17 @@ def load(path):
         tip = p[6]
         lines = [x.strip() for x in tip.split(' | ')]
         use = ' '.join(x for x in lines if x.startswith('Use:'))
-        if not use:
+        # A Use line that starts with a gap embeds a spell's text that had not
+        # loaded ($@spelldesc435): Longjaw Mud Snapper on 71309 (#123).
+        partial = bool(use) and not re.match(r'Use: \S', use)
+        if not use or partial:
             # /fp apo scan2 appends the spell description when the tooltip had
-            # no Use: line; it carries the same text.
-            m = re.search(r'\|\| DESC: (.*)$', tip)
+            # no Use: line, or only a partial one; it carries the same text.
+            m = re.search(r'\|\| DESC: (\S.*)$', tip)
             if m:
-                use = 'Use: ' + m.group(1).strip()
+                use, partial = 'Use: ' + m.group(1).strip(), False
+        if partial and not EXCLUDE_NAME.search(p[3]):
+            PARTIAL.append((int(p[0]), p[3]))
         m = re.search(r'Requires Level (\d+)', tip)
         rows.append(dict(
             id=int(p[0]), sub=int(p[1]) if p[1] != 'nil' else -1, name=p[3],
@@ -995,6 +1003,10 @@ if __name__ == '__main__':
     print('skipped (review these):')
     for s in skipped:
         print('   ', s)
+    if PARTIAL:
+        print('PARTIAL Use text (an embedded spell had not loaded; run /fp apo scan2 again):')
+        for s in PARTIAL:
+            print('   ', s)
     reported = {s[0] for s in skipped}
     missing = [x for x in expect if x not in reported]
     if missing:

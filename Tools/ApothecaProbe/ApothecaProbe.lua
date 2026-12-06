@@ -313,6 +313,25 @@ local function HasUseLine(lines)
     return false
 end
 
+-- A spell's text can embed another spell's ($@spelldesc435), which reads
+-- as empty until that spell loads: on 71309 Longjaw Mud Snapper's line came
+-- back "Use:  If you spend at least 10 sec eating..." with neither its
+-- restore (spell 435's text) nor its XP line, so it fell off XP Food (#123).
+-- A text that starts with the gap is not complete; one that ends with it
+-- can't be told apart, so only the start is checked.
+local function Complete(text)
+    return text ~= nil and text ~= "" and not text:find("^%s")
+end
+
+local function HasFullUseLine(lines)
+    for _, l in ipairs(lines or {}) do
+        local rest = l:match("^Use:(.*)$")
+        if rest and Complete(rest:sub(2)) then return true end
+    end
+    return false
+end
+NS._test.HasFullUseLine = HasFullUseLine
+
 local function RunSpellScan()
     if scans.running then say("scan already running") return false end
     local scan = ProbeDB().itemScan
@@ -331,7 +350,8 @@ local function RunSpellScan()
     local ids = {}
     for id, e in pairs(scan.items) do
         local oil = e.n and e.n:find("Oil")
-        if (RELEVANT_SUB[e.s] or oil or e.c == 4) and e.sp and not HasUseLine(e.t) and not e.d then
+        if (RELEVANT_SUB[e.s] or oil or e.c == 4) and e.sp
+           and not HasFullUseLine(e.t) and not Complete(e.d) then
             ids[#ids + 1] = id
             C_Spell.RequestLoadSpellData(e.sp)
             C_Item.RequestLoadItemDataByID(id)
@@ -347,20 +367,23 @@ local function RunSpellScan()
             local e = scan.items[id]
             local okD, desc = pcall(C_Spell.GetSpellDescription, e.sp)
             local lines = TooltipLines(id)
-            local got = (okD and desc and desc ~= "") or HasUseLine(lines)
+            if not okD then desc = nil end
+            local got = Complete(desc) or HasFullUseLine(lines)
             if not got and try < DESC_TRIES then
                 C_Spell.RequestLoadSpellData(e.sp)
                 return false
             end
-            if okD and desc and desc ~= "" then e.d = desc end
-            if lines and HasUseLine(lines) then e.t = lines end
+            -- Complete text wins; on the last try, partial text is still
+            -- kept, as before, over none.
+            if Complete(desc) or (desc and desc ~= "" and not e.d) then e.d = desc end
+            if HasFullUseLine(lines) or (HasUseLine(lines) and not HasUseLine(e.t)) then e.t = lines end
             return true
         end)
         if not done then return false end
         local still = 0
         for id in pairs(q.tries) do
             local e = scan.items[id]
-            if not e.d and not HasUseLine(e.t) then still = still + 1 end
+            if not Complete(e.d) and not HasFullUseLine(e.t) then still = still + 1 end
         end
         ScanDone("spells", "spell scan done: " .. count .. " items, " .. still
               .. " still without text. /reload to write the file.")

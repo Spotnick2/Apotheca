@@ -82,6 +82,18 @@ eq(scan.items[13444].d, "Restores 61 health over 18 sec.", "the second pass reco
 eq(scan.items[5514].d, "Restores 61 health over 18 sec.",
     "and for an Armor > Miscellaneous item, whose subclass (0) is no consumable's (#123)")
 
+-- A Use line whose embedded spell text had not loaded starts with a gap
+-- (Longjaw Mud Snapper on 71309, #123): scan2 reads it again.
+local Full = H.probe.HasFullUseLine
+check(Full({ "X", "Use: Restores 530 health over 24 sec." }), "a whole Use line is complete")
+check(not Full({ "X", "Use:  If you spend at least 10 sec eating" }), "one starting with a gap is not")
+check(not Full({ "X", "Use:" }) and not Full({ "X" }), "nor an empty one, nor none")
+scan.items[13444].t = { "Major Mana Potion", "Use:  If you spend at least 10 sec eating" }
+scan.items[13444].d = nil
+fp("scan2")
+for _ = 1, 200 do WoW.step(1) end
+eq(scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "scan2 replaces a partial Use line with the whole one")
+
 -- Saved data loads back since 70009, so a saved scan may be an older
 -- build's: scan2 must not add this build's text to it (/code-review of #17).
 scan.build = "69977"
