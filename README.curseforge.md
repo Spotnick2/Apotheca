@@ -24,8 +24,8 @@ its kind you have, and switches to the next one when it runs out:
 
 - **Health and mana potions**, healthstones, runes and bandages.
 - **Food and drink**, preferring a mage's conjured food unless bought food is clearly better.
-- **Buff food, flasks, elixirs and scrolls** for your role's stats. A slot whose buff is already
-  running offers nothing, so a misclick can't waste a two-hour flask.
+- **Buff food, flasks, elixirs and scrolls** for your role's stats. Out of combat, a flask or
+  elixir slot whose buff Apotheca sees running offers nothing until it wears off.
 - **Weapon oil** for your role, and, as experimental options, weapon stones and a rogue's poisons
   for each hand.
 
@@ -41,16 +41,18 @@ damage food. Warriors and rogues get no mana buttons.
 ## Made for mages
 
 The **Mana Gem** button offers your strongest gem that is off cooldown. The **Mage Scrolls**
-wheel opens around your cursor with every mage scroll you carry (familiars, weapon imbues,
-Cryoblast…). Hold its key, move onto a scroll and let go, even in combat.
+wheel opens around your cursor with the mage scrolls you carry and can use (familiars,
+Cryoblast…, and the weapon imbues your main-hand weapon can take). Hold its key, move onto a
+scroll and let go.
 
 ## Reminders when they count
 
-- On a **ready check**, every missing buff glows: buff food, flask and elixirs, scrolls, weapon
-  oil, a mage's imbue or familiar.
+- On a **ready check** out of combat, a button whose buff is missing can glow: buff food, flask
+  and elixirs, scrolls, weapon oil, a mage's imbue or familiar.
 - While you level, the optional **XP Food** button offers food with Forever's 5% kill-XP bonus,
   and glows for a moment when you leave combat without it.
-- Potions, food and drink **turn grey** while you're at full health or mana.
+- A potion, food or drink that restores health or mana (not both) **turns grey** while that one
+  is full.
 
 ## A profession bar too
 
