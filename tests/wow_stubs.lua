@@ -371,13 +371,13 @@ function C_Item.GetItemCount(itemID)
 end
 function C_Item.UseItemByName(name) WoW.itemsUsed[#WoW.itemsUsed + 1] = name end
 -- Reads the client's item DB: answers for any known ID, cache or not.
--- Item class by ID ({ classID, subClassID, subType }); consumables by
--- default. The type name follows the class, as the client's does.
+-- Item class by ID ({ classID, subClassID, subType, equipLoc }); consumables
+-- by default. The type name follows the class, as the client's does.
 WoW.itemClass = {}
 local CLASS_NAME = { [2] = "Weapon", [4] = "Armor" }
 function C_Item.GetItemInfoInstant(itemID)
     local c = WoW.itemClass[itemID]
-    if c then return itemID, CLASS_NAME[c[1]] or "Miscellaneous", c[3] or "", "", 134400, c[1], c[2] end
+    if c then return itemID, CLASS_NAME[c[1]] or "Miscellaneous", c[3] or "", c[4] or "", 134400, c[1], c[2] end
     if not WoW.items[itemID] then return nil end
     return itemID, "Consumable", "Food & Drink", "", 134400, 0, 5
 end

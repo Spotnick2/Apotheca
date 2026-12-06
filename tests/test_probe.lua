@@ -54,11 +54,21 @@ end
 check(has("build = "), "the run's own table keeps 'key = returns' lines")
 
 -- /fp apo scan walks the whole item-ID range over many frames.
+-- Mana Agate is filed under Armor > Miscellaneous with no slot (#123): kept.
+-- A trinket of the same class and subclass has a slot: left out.
+WoW.items[5514], WoW.itemClass[5514] = "Mana Agate", { 4, 0, "Miscellaneous", "INVTYPE_NON_EQUIP_IGNORE" }
+WoW.items[11810], WoW.itemClass[11810] = "Force of Will", { 4, 0, "Miscellaneous", "INVTYPE_TRINKET" }
 fp("scan")
 for _ = 1, 200 do WoW.step(1) end
 local scan = ApothecaProbeDB.itemScan
 eq(ApothecaDB.itemScan, nil, "the scan is kept in the probe's own SavedVariable, not Apotheca's settings")
 check(scan and scan.items[13444] and scan.items[13444].t, "the scan records a known consumable with its tooltip")
+check(scan and scan.items[5514] and scan.items[5514].c == 4, "Mana Agate (Armor > Miscellaneous, no slot) is scanned, its class kept (#123)")
+check(scan and not scan.items[11810], "an equippable Armor > Miscellaneous item (a trinket) is not")
+local Scanned = H.probe.Scanned
+check(Scanned(0, 8, "") and Scanned(4, 0, "") and Scanned(4, 0, nil), "either form of 'no slot' is kept")
+check(not Scanned(4, 0, "INVTYPE_FINGER") and not Scanned(4, 1, "") and not Scanned(2, 0, ""),
+    "a ring, other armor and weapons are not")
 eq(scan and scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "tooltip text is kept verbatim")
 eq(H.probeMatching("scan done"), 1, "the summary is in the console")
 eq(#WoW.chat, 0, "and nothing in chat")

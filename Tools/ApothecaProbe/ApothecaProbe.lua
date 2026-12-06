@@ -132,6 +132,12 @@ local TEMPLATES = {
 -- text and item spell. The result lands in ApothecaProbeDB.itemScan, which
 -- the client writes to disk at logout; the item tables are built from that
 -- file.
+--
+-- Plus the items the client files under Armor > Miscellaneous that cannot
+-- be equipped (#123): Mana Agate is one (classID 4, subclass 0 in the
+-- client's Item table, where Jade, Citrine and Ruby are consumables), with
+-- the warlock stones and a few seals, 28 items on 71309. The generator
+-- reads them only for the mana gems.
 -- ============================================================
 
 local SCAN_MAX_ID    = 300000   -- Wowhead's highest Forever consumable is ~286k
@@ -209,6 +215,19 @@ local function RunScanFrames(body)
     end)
 end
 
+-- Whether the scan keeps an item: a consumable, or an Armor > Miscellaneous
+-- item with no equip slot (#123). Which of the two an unequippable item's
+-- equip location reads as on Forever is not measured: Retail says
+-- INVTYPE_NON_EQUIP_IGNORE (Blizzard_PerksProgramElements.lua), older
+-- clients "". Rings, necks and trinkets have a slot and stay out: a
+-- trinket's "Use: Restores ... mana" must not look like a potion.
+local function Scanned(classID, subClassID, equipLoc)
+    if classID == 0 then return true end
+    return classID == 4 and subClassID == 0
+       and (equipLoc == nil or equipLoc == "" or equipLoc == "INVTYPE_NON_EQUIP_IGNORE")
+end
+NS._test.Scanned = Scanned
+
 local function TooltipLines(id)
     local ok, lines = pcall(function()
         local data = C_TooltipInfo.GetItemByID(id)
@@ -233,8 +252,8 @@ local function RunItemScan()
         if not tips then
             local last = math.min(nextID + SCAN_PER_FRAME - 1, SCAN_MAX_ID)
             for id = nextID, last do
-                local itemID, _, subType, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
-                if itemID and classID == 0 then
+                local itemID, _, subType, equipLoc, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
+                if itemID and Scanned(classID, subClassID, equipLoc) then
                     found[id] = { c = classID, s = subClassID, st = subType }
                     order[#order + 1] = id
                     C_Item.RequestLoadItemDataByID(id)
