@@ -62,6 +62,11 @@ local function indexOf(list, id) for i, v in ipairs(list) do if v == id then ret
 check(indexOf(D.HEALTH_ITEMS, 13446) < indexOf(D.HEALTH_ITEMS, 18253), "Major Rejuvenation after Major Healing")
 check(not indexOf(D.HEALTH_ITEMS, 4596), "Discolored potions (they hurt you back) are not offered")
 check(not indexOf(D.MANA_ITEMS, 8008), "mage mana gems are not on the potion button")
+-- Mana Agate is filed under Armor > Miscellaneous, not Consumable (#123).
+eq(table.concat(D.MANA_GEMS, ","), "8008,8007,5513,5514", "all four mana gems, Ruby to Agate")
+check(not indexOf(D.MANA_ITEMS, 5514), "  and Agate is not on the potion button either")
+-- Longjaw Mud Snapper's text embeds two spells' (#123): it is XP food.
+check(find(D.XP_FOOD, 4592) ~= nil, "Longjaw Mud Snapper is XP food")
 
 -- Items the client files under "Other" still make it: classification is by tooltip.
 eq(D.BANDAGE_ITEMS[1], 232433, "Dense Runecloth Bandage (3400, subclass Other) is the best bandage")
@@ -124,28 +129,28 @@ WoW.instanceName, WoW.instanceType, WoW.instanceMap = "Zephras Isle", "none", 29
 eq(Apotheca.IsItemUsableHere(255663), true, "Windstone is usable on Zephras Isle")
 eq(Apotheca.IsItemUsableHere(17348), false, "a battleground draught is still not usable there")
 WoW.AddItem(2, 1, 255663, 5, "Windstone")
-WoW.AddItem(2, 2, 117, 5, "Tough Jerky")
+WoW.AddItem(2, 2, 6299, 5, "Sickly Looking Fish")
 local zmap = Apotheca.BuildBagMap()
 eq(zmap[255663], 5, "on Zephras Isle, Windstone is in the usable bag map")
 local fid, _, _, _, _, _, fmana = Apotheca.FindBestFood(zmap)
-eq(fid, 255663, "the Food button offers Windstone (60) over Tough Jerky (58)")
+eq(fid, 255663, "the Food button offers Windstone (60) over Sickly Looking Fish (37: Sickly Looking Fish, 72 since 71309, beats it)")
 eq(fmana, true, "  as food that also restores mana")
 local did, _, _, _, _, _, dhealth = Apotheca.FindBestDrink(zmap)
 eq(did, 255663, "the Drink button offers Windstone with no other drink")
 eq(dhealth, true, "  as drink that also restores health")
 -- Its own cooldown (Codex review of #85): while Windstone cools down the
--- Food button falls back to the ready Jerky, and re-picks Windstone once it
+-- Food button falls back to the ready Fish, and re-picks Windstone once it
 -- is ready, with no bag change and no event.
 Apotheca.UpdateAllButtons()
 eq(Apotheca.buttons.food.itemID, 255663, "the Food button holds Windstone")
 WoW.cooldowns[255663] = { WoW.now, 120 }               -- one was used
 Apotheca.UpdateAllButtons()                             -- the bag update
-eq(Apotheca.buttons.food.itemID, 117, "while Windstone cools down, the Food button offers the Jerky")
+eq(Apotheca.buttons.food.itemID, 6299, "while Windstone cools down, the Food button offers the Fish")
 eq(Apotheca.buttons.drink.itemID, 255663, "  the Drink button, with no other drink, keeps Windstone")
 eq(Apotheca._recheckAt, WoW.now + 120, "  and a re-pick is asked for when it is ready")
 WoW.cooldowns[255663] = { WoW.now - 118, 120 }         -- 2 s left
 for _ = 1, 4 do WoW.step(1) end
-eq(Apotheca.buttons.food.itemID, 117, "  still the Jerky with 2 s left")
+eq(Apotheca.buttons.food.itemID, 6299, "  still the Fish with 2 s left")
 WoW.cooldowns[255663] = nil                             -- ready
 WoW.now = WoW.now + 120
 for _ = 1, 4 do WoW.step(1) end                         -- time passes; no event
@@ -161,7 +166,7 @@ WoW.cooldowns[255663] = nil
 WoW.instanceName, WoW.instanceType, WoW.instanceMap = "Kalimdor", "none", 1
 zmap = Apotheca.BuildBagMap()
 eq(zmap[255663], nil, "elsewhere, Windstone is not in the usable bag map")
-eq((Apotheca.FindBestFood(zmap)), 117, "  so the Food button offers Tough Jerky")
+eq((Apotheca.FindBestFood(zmap)), 6299, "  so the Food button offers Sickly Looking Fish")
 eq((Apotheca.FindBestDrink(zmap)), nil, "  and the Drink button nothing")
 WoW.bags[2] = nil
 

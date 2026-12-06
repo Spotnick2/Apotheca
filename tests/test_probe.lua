@@ -54,20 +54,45 @@ end
 check(has("build = "), "the run's own table keeps 'key = returns' lines")
 
 -- /fp apo scan walks the whole item-ID range over many frames.
+-- Mana Agate is filed under Armor > Miscellaneous with no slot (#123): kept.
+-- A trinket of the same class and subclass has a slot: left out.
+WoW.items[5514], WoW.itemClass[5514] = "Mana Agate", { 4, 0, "Miscellaneous", "INVTYPE_NON_EQUIP_IGNORE" }
+WoW.items[11810], WoW.itemClass[11810] = "Force of Will", { 4, 0, "Miscellaneous", "INVTYPE_TRINKET" }
 fp("scan")
 for _ = 1, 200 do WoW.step(1) end
 local scan = ApothecaProbeDB.itemScan
 eq(ApothecaDB.itemScan, nil, "the scan is kept in the probe's own SavedVariable, not Apotheca's settings")
 check(scan and scan.items[13444] and scan.items[13444].t, "the scan records a known consumable with its tooltip")
+check(scan and scan.items[5514] and scan.items[5514].c == 4, "Mana Agate (Armor > Miscellaneous, no slot) is scanned, its class kept (#123)")
+check(scan and not scan.items[11810], "an equippable Armor > Miscellaneous item (a trinket) is not")
+local Scanned = H.probe.Scanned
+check(Scanned(0, 8, "") and Scanned(4, 0, "") and Scanned(4, 0, nil), "either form of 'no slot' is kept")
+check(not Scanned(4, 0, "INVTYPE_FINGER") and not Scanned(4, 1, "") and not Scanned(2, 0, ""),
+    "a ring, other armor and weapons are not")
 eq(scan and scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "tooltip text is kept verbatim")
 eq(H.probeMatching("scan done"), 1, "the summary is in the console")
 eq(#WoW.chat, 0, "and nothing in chat")
 
 -- /fp apo scan2 fills in spell text for anything whose tooltip lacked it.
 scan.items[13444].t = { "Major Mana Potion" }
+scan.items[5514].t = { "Mana Agate", "Conjured Item" }   -- no Use line, as on 71309
 fp("scan2")
 for _ = 1, 200 do WoW.step(1) end
 eq(scan.items[13444].d, "Restores 61 health over 18 sec.", "the second pass records the spell description")
+eq(scan.items[5514].d, "Restores 61 health over 18 sec.",
+    "and for an Armor > Miscellaneous item, whose subclass (0) is no consumable's (#123)")
+
+-- A Use line whose embedded spell text had not loaded starts with a gap
+-- (Longjaw Mud Snapper on 71309, #123): scan2 reads it again.
+local Full = H.probe.HasFullUseLine
+check(Full({ "X", "Use: Restores 530 health over 24 sec." }), "a whole Use line is complete")
+check(not Full({ "X", "Use:  If you spend at least 10 sec eating" }), "one starting with a gap is not")
+check(not Full({ "X", "Use:" }) and not Full({ "X" }), "nor an empty one, nor none")
+scan.items[13444].t = { "Major Mana Potion", "Use:  If you spend at least 10 sec eating" }
+scan.items[13444].d = nil
+fp("scan2")
+for _ = 1, 200 do WoW.step(1) end
+eq(scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "scan2 replaces a partial Use line with the whole one")
 
 -- Saved data loads back since 70009, so a saved scan may be an older
 -- build's: scan2 must not add this build's text to it (/code-review of #17).

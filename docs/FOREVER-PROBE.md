@@ -327,6 +327,19 @@ Not measured yet: the wheel **in combat** (the combat steps were skipped or done
 - **The realm is hidden** since the 2026-11-20 server hotfix (porting guide). The 2.12.0 migration (#115) ran at this login without error: the character's `ApothecaCharDB.profile` is `Global`, and this account only ever used Global.
 - `MEASURED_ON_BUILD` is bumped to **71037**.
 
+## Item data from build 1.60.1.71309, 2026-12-06 (#123)
+
+Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: no `MEASURED_ON_BUILD`, `WoW.build` or `kit.pin` bump.
+
+- **Mana Agate is not a consumable.** The client's Item table files it under Armor > Miscellaneous (ClassID 4, Subclass 0), where Mana Jade, Citrine and Ruby are Consumable > Other (0/8). The scan kept classID 0 only, so Agate (level 23, 375 to 425 mana) was never in the data and a mage under 38 had no Mana Gem button. The scan now also keeps every unequippable Armor > Miscellaneous item (28 on 71309: Agate, the warlock Firestones and Spellstones, toys, upgrade seals), the export writes the class as an 8th TSV column, and the generator reads them only for the mana gems.
+  - Its first tooltip had no Use line, and scan2 skipped it: scan2 picks items by consumable subclass, which a class-4 item never has (the #16 trap again). scan2 now takes every class-4 item.
+  - Which equip location `GetItemInfoInstant` gives an unequippable item on Forever (`""` or Retail's `INVTYPE_NON_EQUIP_IGNORE`) wasn't read; the scan accepts both, and Agate was kept.
+- **A Use line can embed a spell that hasn't loaded.** Longjaw Mud Snapper's spell (1249506) is `$@spelldesc435 If you spend ... $@spelldesc1243969` in the Spell table: the restore and the XP line are other spells' text. The first pass read `Use:  If you spend at least 10 sec eating...`, with both empty, and the generator dropped it from XP Food. scan2 now re-reads a Use line that starts with that gap, and the generator prefers a complete description and lists any row whose only text is partial (three rune and lore items remain, none offered).
+- **Consumable scan** (`docs/forever-consumables-71309.tsv`, runs #913 to #918, complete): 2504 items. Catalog: `C:/Projects/WoW/References/Forever/consumables/forever-consumables-1.60.1.71309.md`. **Well Fed scan** (`docs/forever-wellfed-71309.tsv`): complete, the same 30 Well Fed spells as 71037.
+  - **Healing potions and food restore 25% more** (Blizzard, the week before; the owner confirmed). Major Healing Potion 1400 to 1750, Tough Jerky 58 to 72, Conjured Crystal Water 4038 to 5048, Conjured Cinnamon Roll 3057 to 3825, and every conjured food and water alike. Battleground rations, Windstone and a few Forever items (Major Healing Potion 223913 at 1500) didn't change, so conjured water now ranks above the rations of its tier.
+  - **The clam foods became XP food**: Boiled Clams, Clam Chowder, Goblin Deviled Clams, Undermine Clam Chowder and Clam Linguine now give Well Fed Stamina and the 5% kill-XP bonus. They move from Food (and Buff Food) to XP Food.
+  - **The five Forever fruits (249791 to 249795) are no longer carried.** At 71309 the client's ItemSparse has no row for them (wago.tools), only the bare Item rows: their data is withheld. Their 69977 values predate the food buff, so they are left out instead of carried a fifth time.
+
 ## Still to measure
 
 - **The aura of a former-and-again XP food (70959, 71037).** Eat Crocolisk Gumbo (or any of the 13 above), then `/fp apo probe` out of combat: the `player auras` line shows the Well Fed ID. It should be one of `XP_WELL_FED_SPELLS`. If it isn't, the XP Food reminder keeps asking after eating one.

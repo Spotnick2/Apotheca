@@ -8,7 +8,8 @@ written by hand: they are generated from what the client reports.
 Input:  docs/forever-consumables-<build>.tsv, exported from an in-game
         `/fp apo scan` + `/fp apo scan2` run (ApothecaProbe.lua) with
         Tools/export_scan.lua. Columns: id, subClassID, subType, name,
-        spellID, spellName, tooltip ("line | line | ...").
+        spellID, spellName, tooltip ("line | line | ..."), classID (#123;
+        absent before it, read as 0).
         docs/forever-wellfed-<build>.tsv, next to it: every spell named
         "Well Fed" (`/fp apo scan3`, Tools/export_wellfed.lua), for XP food.
 Output: ApothecaItems.lua (Apotheca.DATA), loaded before Apotheca.lua.
@@ -69,6 +70,9 @@ def num(s):
     return int(s.replace(',', ''))
 
 
+PARTIAL = []   # (id, name) of rows whose only Use text is partial, from load()
+
+
 def load(path):
     rows = []
     for line in open(path, encoding='utf-8'):
@@ -78,15 +82,23 @@ def load(path):
         tip = p[6]
         lines = [x.strip() for x in tip.split(' | ')]
         use = ' '.join(x for x in lines if x.startswith('Use:'))
-        if not use:
+        # A Use line that starts with a gap embeds a spell's text that had not
+        # loaded ($@spelldesc435): Longjaw Mud Snapper on 71309 (#123).
+        partial = bool(use) and not re.match(r'Use: \S', use)
+        if not use or partial:
             # /fp apo scan2 appends the spell description when the tooltip had
-            # no Use: line; it carries the same text.
-            m = re.search(r'\|\| DESC: (.*)$', tip)
+            # no Use: line, or only a partial one; it carries the same text.
+            m = re.search(r'\|\| DESC: (\S.*)$', tip)
             if m:
-                use = 'Use: ' + m.group(1).strip()
+                use, partial = 'Use: ' + m.group(1).strip(), False
+        if partial and not EXCLUDE_NAME.search(p[3]):
+            PARTIAL.append((int(p[0]), p[3]))
         m = re.search(r'Requires Level (\d+)', tip)
         rows.append(dict(
             id=int(p[0]), sub=int(p[1]) if p[1] != 'nil' else -1, name=p[3],
+            # The item's class (#123): 0 a consumable, 4 an unequippable
+            # Armor > Miscellaneous item. A TSV from before #123 has no column.
+            cls=int(p[7]) if len(p) > 7 and p[7].isdigit() else 0,
             spell=int(p[4]) if p[4] not in ('nil', '') else None,
             use=use, lvl=int(m.group(1)) if m else 0,
             conjured='Conjured Item' in lines,
@@ -309,28 +321,40 @@ def food_values(u):
 # Build
 # ------------------------------------------------------------------
 
-def build(rows):
+def build(rows, misc=()):
+    """rows: the consumables. misc: the scan's unequippable Armor >
+    Miscellaneous items (#123), read only for the mana gems."""
     out = {}
     skipped = []
     zone = {}
+
+    # Mage mana gems: class-only, their own cooldown, their own button,
+    # never a potion. Jade, Citrine and Ruby are consumables (subclass
+    # Other); Mana Agate is filed under Armor > Miscellaneous (#123).
+    gems, gem_ids = [], set()
+    for r in list(rows) + list(misc):
+        if re.match(r'Mana (Agate|Jade|Citrine|Ruby)$', r['name']):
+            gem_ids.add(r['id'])
+            _, gm = potion_values(r['use']) if r['use'] else (None, None)
+            if gm:
+                gems.append((-gm, r['id'], r['name'], gm))
+                skipped.append((r['id'], r['name'], 'mage mana gem: its own button, not a potion'))
+            else:
+                # Never silently: on 71309 Mana Agate's first scan had no
+                # Use line and the gem was simply missing (#123).
+                skipped.append((r['id'], r['name'], 'MANA GEM WITHOUT A MANA VALUE: no Use text in the scan, run /fp apo scan2'))
 
     # Potions: instant health / mana. Discolored ones hurt you back, the
     # sleep potions stun you, Wildvine is a 0-1500 gamble: none of those
     # belong on a "best potion" button.
     health, mana, percent_h, percent_m = [], [], [], []
-    gems = []
     for r in rows:
         u = r['use']
+        if r['id'] in gem_ids:
+            continue
         m = re.search(r'Restores (\d+)% (health|mana)\.', u)
         if m and r['sub'] == SUB_POTION:
             (percent_h if m.group(2) == 'health' else percent_m).append((r, int(m.group(1))))
-            continue
-        # Mage mana gems (subclass Other): class-only, their own cooldown,
-        # their own button. Checked first: they are not potions.
-        if re.match(r'Mana (Agate|Jade|Citrine|Ruby)$', r['name']) and u:
-            _, gm = potion_values(u)
-            if gm: gems.append((-gm, r['id'], r['name'], gm))
-            skipped.append((r['id'], r['name'], 'mage mana gem: its own button, not a potion'))
             continue
         if zone_hybrid(r):
             continue   # on the Food and Drink buttons instead (#85)
@@ -341,8 +365,6 @@ def build(rows):
             continue
         if re.search(r'Discolored|Dreamless|Wildvine', r['name']) or 'sleep' in u:
             continue
-        # Mage mana gems: class-only, their own cooldown. On the potion
-        # button they would hide real potions; they get their own button.
         if outdoor_locked(r):
             skipped.append((r['id'], r['name'], 'usable only in an outdoor zone'))
             continue
@@ -953,7 +975,11 @@ if __name__ == '__main__':
     src = sys.argv[1]
     build_id = re.search(r'(\d{5,})', src)
     rows = load(src)
-    out, skipped = build(rows)
+    # Only the consumables feed the tables; the unequippable Armor >
+    # Miscellaneous items (#123: warlock stones, seals) only the mana gems.
+    misc = [r for r in rows if r['cls'] == 4]
+    rows = [r for r in rows if r['cls'] == 0]
+    out, skipped = build(rows, misc)
     # The Well Fed scan of the same build, next to the consumables scan.
     wellfed_src = src.replace('forever-consumables-', 'forever-wellfed-')
     if wellfed_src == src or not os.path.exists(wellfed_src):
@@ -977,6 +1003,10 @@ if __name__ == '__main__':
     print('skipped (review these):')
     for s in skipped:
         print('   ', s)
+    if PARTIAL:
+        print('PARTIAL Use text (an embedded spell had not loaded; run /fp apo scan2 again):')
+        for s in PARTIAL:
+            print('   ', s)
     reported = {s[0] for s in skipped}
     missing = [x for x in expect if x not in reported]
     if missing:
