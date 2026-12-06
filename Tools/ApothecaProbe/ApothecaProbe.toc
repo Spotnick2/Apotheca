@@ -5,5 +5,6 @@
 ## Version: dev
 ## Dependencies: ForeverProbe, Apotheca
 ## SavedVariables: ApothecaProbeDB
+## X-FP-Globals: AnimateTexCoords, UnitCharacterPoints, GetUnspentTalentPoints, ApothecaAnchor
 
 ApothecaProbe.lua

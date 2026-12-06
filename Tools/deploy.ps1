@@ -18,11 +18,12 @@
     repo instead. -Force overwrites anyway.
 
     -Probe also installs the development-only probe (Tools/ApothecaProbe, a
-    ForeverProbe module: /fp apo) as its own AddOns folder, after deploying its
-    host, ForeverProbe, from $env:FOREVERPROBE or ..\ForeverProbe (ForeverProbe's
-    docs/GUIDE.md, section 6). If the host's deploy refuses, the probe is not
-    touched. -ProbeOnly deploys the host and the probe, not Apotheca. Neither
-    is ever packaged for players.
+    ForeverProbe module: /fp apo) as its own AddOns folder, through the deploy
+    of its host, ForeverProbe ($env:FOREVERPROBE or ..\ForeverProbe), with
+    -Module (#122; ForeverProbe's docs/GUIDE.md, section 6). That deploy checks
+    the module before copying anything, the host included, stamps the copy's
+    TOC with the commit and lints the module's globals. -ProbeOnly deploys the
+    host and the probe, not Apotheca. Neither is ever packaged for players.
 
     The glass material is the embedded LibGlass-1.0 (the wheel's look, #94).
     The packager fetches it into Libs\LibGlass-1.0 (.pkgmeta externals); here
@@ -62,18 +63,17 @@ if (-not (Test-Path $AddOnsPath)) {
 $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
-# The probe and its host: ForeverProbe first, then Tools\ApothecaProbe's TOC and Lua.
+# The probe and its host, through ForeverProbe's own deploy -Module (#122):
+# it checks the module (TOC dependency, listed files, luac -p) before
+# copying anything, the host included, then deploys the host, then the
+# module, stamps its TOC and lints its globals.
 function Deploy-Probe {
     if (-not (Test-Path -LiteralPath (Join-Path $ForeverProbe "Tools\deploy.ps1"))) {
         Write-Error "ForeverProbe checkout not found at $ForeverProbe (or set `$env:FOREVERPROBE)"; exit 1
     }
-    & pwsh -NoProfile -File (Join-Path $ForeverProbe "Tools\deploy.ps1") -AddOnsPath $AddOnsPath
-    if ($LASTEXITCODE -ne 0) { Write-Error "ForeverProbe deploy refused; ApothecaProbe was not touched"; exit 1 }
-    $probeSrc  = Join-Path $RepoRoot "Tools\ApothecaProbe"
-    $probeDest = Join-Path $AddOnsPath "ApothecaProbe"
-    New-Item -ItemType Directory -Force $probeDest | Out-Null
-    Copy-Item (Join-Path $probeSrc "*.toc"), (Join-Path $probeSrc "*.lua") $probeDest -Force
-    Write-Host "Deployed the dev-only ApothecaProbe module to $probeDest"
+    & pwsh -NoProfile -File (Join-Path $ForeverProbe "Tools\deploy.ps1") -AddOnsPath $AddOnsPath `
+        -Module (Join-Path $RepoRoot "Tools\ApothecaProbe")
+    if ($LASTEXITCODE -ne 0) { Write-Error "probe deploy refused: neither ForeverProbe nor ApothecaProbe was touched"; exit 1 }
 }
 
 if ($ProbeOnly) { Deploy-Probe; exit 0 }
