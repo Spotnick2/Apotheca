@@ -802,7 +802,6 @@ local function RunProbe()
     local API = Apotheca.API
 
     out("build", describe(GetBuildInfo()))
-    out("measuredOnBuild", API.MEASURED_ON_BUILD)
     out("inCombat", InCombatLockdown())
     try("CVar ActionButtonUseKeyDown", function() return C_CVar.GetCVar("ActionButtonUseKeyDown") end)
     try("CVar ActionButtonUseKeyHeldSpell", function() return C_CVar.GetCVar("ActionButtonUseKeyHeldSpell") end)

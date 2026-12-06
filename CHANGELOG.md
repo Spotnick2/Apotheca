@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 - **The clam dishes are XP food.** Boiled Clams, Clam Chowder, Goblin Deviled Clams, Undermine Clam Chowder and Clam Linguine now give Well Fed Stamina and 5% more kill XP, so they move to the XP Food button.
 - Five Forever fruits the game no longer describes (Shiny Green Apple, Sweetsour Grapes, Wayward Pomegranate, Tel'Abim Plantains, Flame Papaya) are no longer offered.
 
+### Changed
+- **No more login line about the client build.** Blizzard ships new builds twice a week, so the "this client build is different from the one Apotheca was tested on" note showed up for everyone most of the time. It's gone, and so is the "may not load addon settings" line a first install could see.
+
 ## v2.13.0 - 2026-11-20
 
 ### Changed: the item data is from client build 71037

@@ -4167,30 +4167,16 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         if Apotheca.GlassButtons then Apotheca.GlassButtons.Start() end
 
         -- No saved settings loaded is a first install, or the client bug
-        -- fixed in 70009; the sentinel can't tell them apart.
-        -- - Through 69977 it is the bug: say so.
-        -- - On the measured build, which loads settings: a first install,
-        --   and nothing to say.
-        -- - On any other build, the bug may be back: say it may be either.
+        -- fixed in 70009; the sentinel can't tell them apart. Through 69977
+        -- it is the bug: say so. On any later build it is a first install,
+        -- and nothing is said (#121: no addon announces the build it was
+        -- checked on, and a hedged line would greet every new player).
         local build = Apotheca.API.ClientBuild()
-        if not svLoaded and build then
-            if build <= Apotheca.API.SV_BROKEN_THROUGH_BUILD then
-                print("|cff9966ffApotheca:|r no saved settings were loaded, so defaults are in use. "
-                      .. "This client build does not load addon settings.")
-            elseif build ~= Apotheca.API.MEASURED_ON_BUILD then
-                print("|cff9966ffApotheca:|r no saved settings were loaded. On a first install that's "
-                      .. "expected; if your settings were reset, this client build may not load addon settings.")
-            end
+        if not svLoaded and build and build <= Apotheca.API.SV_BROKEN_THROUGH_BUILD then
+            print("|cff9966ffApotheca:|r no saved settings were loaded, so defaults are in use. "
+                  .. "This client build does not load addon settings.")
         end
         ApothecaDB.svLoadCheck = time()
-
-        -- The adapters were measured on one client build. On any other,
-        -- say so: the findings behind them may be stale.
-        if build and build ~= Apotheca.API.MEASURED_ON_BUILD then
-            print("|cff9966ffApotheca:|r this client build (" .. build .. ") is different from "
-                  .. "the one Apotheca was tested on (" .. Apotheca.API.MEASURED_ON_BUILD
-                  .. "). If something looks wrong, please report it.")
-        end
 
     elseif event == "PLAYER_ENTERING_WORLD" then
         playerReady = true
