@@ -75,9 +75,12 @@ eq(#WoW.chat, 0, "and nothing in chat")
 
 -- /fp apo scan2 fills in spell text for anything whose tooltip lacked it.
 scan.items[13444].t = { "Major Mana Potion" }
+scan.items[5514].t = { "Mana Agate", "Conjured Item" }   -- no Use line, as on 71309
 fp("scan2")
 for _ = 1, 200 do WoW.step(1) end
 eq(scan.items[13444].d, "Restores 61 health over 18 sec.", "the second pass records the spell description")
+eq(scan.items[5514].d, "Restores 61 health over 18 sec.",
+    "and for an Armor > Miscellaneous item, whose subclass (0) is no consumable's (#123)")
 
 -- Saved data loads back since 70009, so a saved scan may be an older
 -- build's: scan2 must not add this build's text to it (/code-review of #17).

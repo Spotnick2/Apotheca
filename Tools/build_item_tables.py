@@ -325,11 +325,16 @@ def build(rows, misc=()):
     # Other); Mana Agate is filed under Armor > Miscellaneous (#123).
     gems, gem_ids = [], set()
     for r in list(rows) + list(misc):
-        if re.match(r'Mana (Agate|Jade|Citrine|Ruby)$', r['name']) and r['use']:
+        if re.match(r'Mana (Agate|Jade|Citrine|Ruby)$', r['name']):
             gem_ids.add(r['id'])
-            _, gm = potion_values(r['use'])
-            if gm: gems.append((-gm, r['id'], r['name'], gm))
-            skipped.append((r['id'], r['name'], 'mage mana gem: its own button, not a potion'))
+            _, gm = potion_values(r['use']) if r['use'] else (None, None)
+            if gm:
+                gems.append((-gm, r['id'], r['name'], gm))
+                skipped.append((r['id'], r['name'], 'mage mana gem: its own button, not a potion'))
+            else:
+                # Never silently: on 71309 Mana Agate's first scan had no
+                # Use line and the gem was simply missing (#123).
+                skipped.append((r['id'], r['name'], 'MANA GEM WITHOUT A MANA VALUE: no Use text in the scan, run /fp apo scan2'))
 
     # Potions: instant health / mana. Discolored ones hurt you back, the
     # sleep potions stun you, Wildvine is a 0-1500 gamble: none of those

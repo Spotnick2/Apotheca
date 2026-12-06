@@ -300,6 +300,9 @@ end
 -- 8 = "Other": healthstones, battleground rations, mana gems, Stratholme
 -- Holy Water and Dense Runecloth Bandage all live there. On 70009 they came
 -- back without spell text because this list left them out (#16).
+-- The Armor > Miscellaneous items the scan keeps (#123, classID 4) are all
+-- taken too: their subclass is 0, and on 71309 Mana Agate came back from
+-- the first pass with no Use line and was skipped here for that reason.
 local RELEVANT_SUB = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [7] = true, [8] = true }
 local DESC_TRIES   = 40         -- 0.5 s apart: ~20 s
 
@@ -328,7 +331,7 @@ local function RunSpellScan()
     local ids = {}
     for id, e in pairs(scan.items) do
         local oil = e.n and e.n:find("Oil")
-        if (RELEVANT_SUB[e.s] or oil) and e.sp and not HasUseLine(e.t) and not e.d then
+        if (RELEVANT_SUB[e.s] or oil or e.c == 4) and e.sp and not HasUseLine(e.t) and not e.d then
             ids[#ids + 1] = id
             C_Spell.RequestLoadSpellData(e.sp)
             C_Item.RequestLoadItemDataByID(id)
