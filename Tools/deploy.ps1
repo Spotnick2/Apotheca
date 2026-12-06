@@ -22,7 +22,8 @@
     of its host, ForeverProbe ($env:FOREVERPROBE or ..\ForeverProbe), with
     -Module (#122; ForeverProbe's docs/GUIDE.md, section 6). That deploy checks
     the module before copying anything, the host included, stamps the copy's
-    TOC with the commit and lints the module's globals. -ProbeOnly deploys the
+    TOC with the commit and lints the module's globals (a copy that fails
+    after the checks may leave either partly deployed). -ProbeOnly deploys the
     host and the probe, not Apotheca. Neither is ever packaged for players.
 
     The glass material is the embedded LibGlass-1.0 (the wheel's look, #94).
@@ -82,7 +83,15 @@ function Deploy-Probe {
     }
     & pwsh -NoProfile -File (Join-Path $ForeverProbe "Tools\deploy.ps1") -AddOnsPath $AddOnsPath `
         -Module (Join-Path $RepoRoot "Tools\ApothecaProbe")
-    if ($LASTEXITCODE -ne 0) { Write-Error "probe deploy refused: neither ForeverProbe nor ApothecaProbe was touched"; exit 1 }
+    # Its checks refuse before copying anything, but a copy that fails
+    # (an unwritable folder) exits the same way after the host, or part of
+    # the module, was written: this script can't tell which (Codex on #129).
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error ("ForeverProbe's deploy failed (exit $LASTEXITCODE). A refusal from its checks copied " +
+            "nothing; a failure while copying may have left ForeverProbe or ApothecaProbe partly deployed. " +
+            "Its output above says which.")
+        exit 1
+    }
 }
 
 if ($ProbeOnly) { Deploy-Probe; exit 0 }
