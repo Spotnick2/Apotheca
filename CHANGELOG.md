@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## v2.14.0 - 2026-12-06
 
 ### Fixed
 - **Mana Agate gets the Mana Gem button.** Mages under level 38, whose only gem is Mana Agate, had no Mana Gem button: the game files Agate apart from the other gems, and Apotheca never saw it. Agate is now offered after Ruby, Citrine and Jade.

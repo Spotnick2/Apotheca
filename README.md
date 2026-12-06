@@ -21,7 +21,7 @@ Get it from [CurseForge](https://www.curseforge.com/wow/addons/apotheca), [Wago]
 | Button | Picks |
 |---|---|
 | Mana / Health | The strongest potion you carry. Rejuvenation potions come after plain potions of the same strength. Percentage potions (Restored Healing 30%, Restored Mana 20%) are compared using your own maximum health and mana. |
-| Mana Gem *(mages)* | The strongest gem that is off cooldown: each gem has its own. |
+| Mana Gem *(mages)* | The strongest gem that is off cooldown (Ruby, Citrine, Jade, then Agate): each gem has its own. |
 | Mage Scrolls *(mages)* | Every mage scroll you carry (familiars, weapon imbues, Minor Evocation, Cryoblast…), on a wheel that opens around your cursor. Hold its key, move onto a scroll and let go to use it; or click the button (or tap the key) and click a scroll. Esc or another tap closes it, and it works in combat. Imbues go straight onto your main-hand weapon, and only those your weapon can take are shown. On a ready check it glows if your weapon has no imbue or your familiar isn't out. |
 | Healthstone | The strongest stone. |
 | Rune | A Demonic or Dark Rune, for mana. |
@@ -35,7 +35,7 @@ Get it from [CurseForge](https://www.curseforge.com/wow/addons/apotheca), [Wago]
 | Poisons *(rogues, experimental, off by default)* | One button per hand: your strongest poison of the kind you pick for that hand (Instant and Deadly by default), applied to that weapon on click. Not yet tried on a rogue in game, so please report whether it works. |
 | Bandage | The strongest bandage. Battleground bandages are only offered inside their battleground. |
 
-Every value comes from the WoW: Forever client itself, not from a Vanilla database, because Forever changed many of them. For example, Nightfin Soup now gives spell damage, and a plain healthstone restores what an Improved one did in Vanilla. The items are re-scanned when Blizzard changes them: this release is from client build 1.60.1.71037, where 13 Vanilla recipes got back the XP bonus the previous build took away.
+Every value comes from the WoW: Forever client itself, not from a Vanilla database, because Forever changed many of them. For example, Nightfin Soup now gives spell damage, and a plain healthstone restores what an Improved one did in Vanilla. The items are re-scanned when Blizzard changes them: this release is from client build 1.60.1.71309, where healing potions and food (conjured food and water included) restore 25% more, and the clam dishes became XP food.
 
 Battleground-only items (PvP draughts, Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands rations and bandages) are offered only inside their battleground. Darkspear Islands is new in Forever, and its items are recognised on English clients only for now.
 
