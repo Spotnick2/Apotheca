@@ -68,13 +68,15 @@ jobs:
           # Intellect (a percentage, never a flat stat: 70959).
           # And items the bar must offer are present: potions, healthstones,
           # a ration, Holy Water, Dense Runecloth, Forest Mushroom Cap, and
-          # Mana Ruby on its own mana gem button, Beer Basted Boar Ribs (XP food)
+          # Mana Ruby and Mana Agate (Armor > Miscellaneous, #123) on their own
+          # mana gem button, Beer Basted Boar Ribs and Longjaw Mud Snapper
+          # (XP food; Longjaw's text embeds two spells', #123),
           # Instant Poison, the stones (sharpening, weight, Elemental), and
           # the mage scrolls on the wheel (#94): Imbue Chillknife, Minor
           # Evocation, Familiar: Cat, Cryoblast.
-          python3 Tools/build_item_tables.py docs/forever-consumables-71037.tsv \
-            --expect-skipped 11951 1072 282018 8243 8008 238641 202316 23122 217496 213549 289082 \
-            --expect-present 13446 13444 9421 19013 19060 227813 232433 4604 8008 2888 6947 7964 12643 18262 255663 275067 213564 277493 217495 > /dev/null
+          python3 Tools/build_item_tables.py docs/forever-consumables-71309.tsv \
+            --expect-skipped 11951 1072 282018 8243 8008 5514 238641 202316 23122 217496 213549 289082 \
+            --expect-present 13446 13444 9421 19013 19060 227813 232433 4604 8008 5514 4592 2888 6947 7964 12643 18262 255663 275067 213564 277493 217495 > /dev/null
           git diff --exit-code --ignore-cr-at-eol ApothecaItems.lua
 
       # The tests' scaffolding (WowTestKit) at the commit tests/kit.pin names,

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+- **Mana Agate gets the Mana Gem button.** Mages under level 38, whose only gem is Mana Agate, had no Mana Gem button: the game files Agate apart from the other gems, and Apotheca never saw it. Agate is now offered after Ruby, Citrine and Jade.
+
+### Changed: the item data is from client build 71309
+- **Blizzard's new values for healing potions and food.** Healing potions and food, conjured food and water included, restore 25% more, and Apotheca ranks them by the new amounts. Battleground rations didn't change, so conjured water now comes before a ration of its tier on the Drink button.
+- **The clam dishes are XP food.** Boiled Clams, Clam Chowder, Goblin Deviled Clams, Undermine Clam Chowder and Clam Linguine now give Well Fed Stamina and 5% more kill XP, so they move to the XP Food button.
+- Five Forever fruits the game no longer describes (Shiny Green Apple, Sweetsour Grapes, Wayward Pomegranate, Tel'Abim Plantains, Flame Papaya) are no longer offered.
+
 ## v2.13.0 - 2026-11-20
 
 ### Changed: the item data is from client build 71037

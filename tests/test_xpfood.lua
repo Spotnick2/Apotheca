@@ -21,7 +21,7 @@ H.loadAddon()
 D = Apotheca.DATA
 
 ------------------------------------------------------------
--- Data (generated from the 71037 scans)
+-- Data (generated from the 71309 scans)
 ------------------------------------------------------------
 check(#D.XP_FOOD > 90, "every XP food is in the data")
 -- 70959 took the kill-XP line out of 13 Vanilla recipes' tooltips

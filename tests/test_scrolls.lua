@@ -119,6 +119,14 @@ WoW.cooldowns[8007] = { WoW.now, 120 }
 roleIs("MAGE", nil)
 eq(Apotheca.buttons.managem.itemID, 8008, "with both on cooldown, the strongest (Ruby) is offered")
 WoW.cooldowns = {}
+-- A mage below level 38 has only Mana Agate (#123): it gets the button.
+local savedBags = WoW.bags[1]
+WoW.bags[1] = nil
+WoW.AddItem(1, 1, 5514, 1, "Mana Agate")
+roleIs("MAGE", nil)
+check(shown("managem"), "a mage holding only Mana Agate gets the Mana Gem button")
+eq(Apotheca.buttons.managem.itemID, 5514, "  offering the Agate")
+WoW.bags[1] = savedBags
 roleIs("PRIEST", { healer = true })
 check(not shown("managem"), "a priest carrying a gem gets no Mana Gem button")
 ApothecaDB.profiles[ApothecaDB.activeProfile].manaGem.enabled = false
