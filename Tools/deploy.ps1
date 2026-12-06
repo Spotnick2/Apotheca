@@ -26,9 +26,17 @@
 
     The glass material is the embedded LibGlass-1.0 (the wheel's look, #94).
     The packager fetches it into Libs\LibGlass-1.0 (.pkgmeta externals); here
-    the LibGlass checkout's own deploy.ps1 copies it, first, so a refusal
-    leaves Apotheca as it was. The checkout is $env:LIBGLASS, else
-    ..\LibGlass; one off the .pkgmeta pin deploys with a warning.
+    the library's own deploy.ps1 copies it, first, so a refusal leaves
+    Apotheca as it was.
+
+    Which LibGlass (#124): by default the .pkgmeta pin, as a clean cached
+    copy from References\Tools\Use-LibAt.ps1 (-Pin -KeepSet -PassThru), so a
+    plain deploy never ships another session's work in the sibling
+    checkout. An $env:LIBGLASS set on purpose (Use-LibAt.ps1 -Lib LibGlass
+    -PR <n> -Deploy sets it) is kept. If the pin can't be resolved the
+    deploy stops; it never falls back to the sibling. -SiblingLibs skips
+    all that and takes $env:LIBGLASS, else ..\LibGlass, as before: for
+    trying local library work, with a warning when it is off the pin.
 
     A file this script installed earlier that the TOC no longer lists (the
     probe used to live inside Apotheca) is removed, but only if it is
@@ -39,6 +47,7 @@
         pwsh Tools/deploy.ps1 -Probe
         pwsh Tools/deploy.ps1 -ProbeOnly
         pwsh Tools/deploy.ps1 -Force
+        pwsh Tools/deploy.ps1 -SiblingLibs
         pwsh Tools/deploy.ps1 -AddOnsPath "D:\...\_forever_\Interface\AddOns"
 #>
 
@@ -46,7 +55,8 @@ param(
     [string]$AddOnsPath = "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns",
     [switch]$Force,
     [switch]$Probe,
-    [switch]$ProbeOnly
+    [switch]$ProbeOnly,
+    [switch]$SiblingLibs
 )
 
 $ErrorActionPreference = "Stop"
@@ -59,7 +69,6 @@ if (-not (Test-Path $AddOnsPath)) {
 }
 
 . (Join-Path $PSScriptRoot "LibGlassPin.ps1")
-$LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
 # The probe and its host: ForeverProbe first, then Tools\ApothecaProbe's TOC and Lua.
@@ -77,6 +86,26 @@ function Deploy-Probe {
 }
 
 if ($ProbeOnly) { Deploy-Probe; exit 0 }
+
+# LibGlass at its .pkgmeta pin, unless -SiblingLibs (#124). $libs is never
+# copied into $env:, so a second deploy in this shell gets its own pins.
+if ($SiblingLibs) {
+    $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
+    Write-Host "LibGlass from $LibGlass (-SiblingLibs)"
+} else {
+    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+    $libs = $null
+    $global:LASTEXITCODE = 0
+    try {
+        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru
+    } catch {
+        Write-Error "Use-LibAt.ps1 could not resolve the .pkgmeta pins: $_ (-SiblingLibs deploys the sibling checkout instead)"; exit 1
+    }
+    if ($LASTEXITCODE -ne 0 -or -not $libs -or -not $libs.LIBGLASS) {
+        Write-Error "Use-LibAt.ps1 gave no LibGlass at the pin (exit $LASTEXITCODE); nothing was deployed. -SiblingLibs deploys the sibling checkout instead."; exit 1
+    }
+    $LibGlass = $libs.LIBGLASS
+}
 
 # Lua files, in TOC order: every non-comment, non-blank line but the
 # library's, which LibGlass's deploy installs.
