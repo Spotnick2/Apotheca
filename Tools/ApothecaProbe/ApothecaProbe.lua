@@ -2170,20 +2170,34 @@ Probe:Steps("glass", {
 -- expirationTime reads out of combat, and the key uses a bandage in combat
 -- once the debuff has ended.
 
-local bandage = { clicks = 0, events = {} }
+local bandage = { clicks = 0, events = {}, fight = 0, inFight = false }
 
 -- What the client said after a click: its error messages and the player's
--- casts, secret-safe.
+-- casts, secret-safe. And each fight: PLAYER_REGEN_DISABLED starts one, so
+-- a pass must come from the fight the debuff was carried into (Codex
+-- review of #151: a break lets the update after combat re-arm the button).
 local bandageWatch = CreateFrame("Frame")
-Probe:RegisterEvents(bandageWatch, { "UI_ERROR_MESSAGE" })
+Probe:RegisterEvents(bandageWatch, { "UI_ERROR_MESSAGE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" })
 for _, ev in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED" }) do
     Probe:Try("RegisterUnitEvent " .. ev, bandageWatch.RegisterUnitEvent, bandageWatch, ev, "player")
 end
+local function Secret(v) return issecretvalue and issecretvalue(v) end
 bandageWatch:SetScript("OnEvent", function(_, event, a1, a2, a3)
+    if event == "PLAYER_REGEN_DISABLED" then
+        bandage.fight, bandage.inFight = bandage.fight + 1, true
+        return
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        bandage.inFight = false
+        return
+    end
     if bandage.clicks == 0 then return end
     local e = bandage.events
     e[#e + 1] = { event = event, at = GetTime(),
         args = Probe.Show(a1, true) .. " " .. Probe.Show(a2, true) .. " " .. Probe.Show(a3, true) }
+    if event == "UNIT_SPELLCAST_CHANNEL_START" then
+        -- The channel's spell, kept only as a plain number: a secret is noted, never stored.
+        if Secret(a3) then e[#e].secretSpell = true elseif type(a3) == "number" then e[#e].spell = a3 end
+    end
     if #e > 40 then table.remove(e, 1) end
 end)
 
@@ -2194,27 +2208,41 @@ local function HookBandage()
     if hooked or not btn then return end
     hooked = true
     -- A post-hook: it runs after the secure click, never in its way.
-    btn:HookScript("OnClick", function()
+    btn:HookScript("OnClick", function(self)
         bandage.clicks = bandage.clicks + 1
         bandage.lastClick = GetTime()
+        bandage.clickItem = self.itemID
     end)
 end
 
+-- No aura is read in combat (Codex review of #151): the client blocks it
+-- (docs/FOREVER-PROBE.md), and this run looks for exactly that kind of
+-- blocked call. In combat the debuff is "unknown"; the steps there go by
+-- the stored expiry and the icon.
 local function BandageState()
     local btn = BandageButton()
     if not btn then return { missing = "no Bandage button (Apotheca not loaded?)" } end
     if not btn.itemID or not btn:IsShown() then return { missing = "the Bandage button is empty or hidden" } end
     local untilT = btn._bandagedUntil
+    local combat = InCombatLockdown() and true or false
     local ok, held = pcall(function() return Apotheca.BuildBagMap()[btn.itemID] end)
+    local debuff = "unknown in combat"
+    if not combat then debuff = Apotheca.HasRecentlyBandaged() end
     return {
         item = btn:GetAttribute("item"), type = btn:GetAttribute("type"),
         grey = btn.icon:IsDesaturated() and true or false,
         left = untilT and math.floor((untilT - GetTime()) * 10 + 0.5) / 10 or nil,
-        debuff = Apotheca.HasRecentlyBandaged(), combat = InCombatLockdown() and true or false,
+        debuff = debuff, combat = combat, fight = bandage.fight,
         held = ok and Probe.Show(held, true) or "unreadable", debug = Apotheca.GetDB().debug == true,
     }
 end
 local function Armed(s) return s.type == "item" and type(s.item) == "string" end
+
+-- Still the fight the debuff was carried into (step 7 notes which).
+local function SameFight()
+    return InCombatLockdown() and bandage.inFight and bandage.testFight ~= nil
+        and bandage.fight == bandage.testFight
+end
 
 -- The events since the last click, as one line.
 local function SinceClick()
@@ -2224,13 +2252,31 @@ local function SinceClick()
     end
     return #out > 0 and table.concat(out, "; ") or "none"
 end
+
+-- The clicked bandage's own spell, or nil when it doesn't read.
+local function BandageSpell()
+    local ok, _, id = pcall(C_Item.GetItemSpell, bandage.clickItem)
+    if ok and type(id) == "number" and not Secret(id) then return id end
+    return nil
+end
+
+-- Which channel started since the last click: "bandage" (the clicked
+-- bandage's spell), "secret" (a channel whose spell, or the bandage's,
+-- doesn't read: the owner confirms it), "other" (another spell), or "none".
 local function ChannelSinceClick()
+    local found, want = "none", BandageSpell()
     for _, e in ipairs(bandage.events) do
         if bandage.lastClick and e.at >= bandage.lastClick and e.event == "UNIT_SPELLCAST_CHANNEL_START" then
-            return true
+            if e.secretSpell or not want or not e.spell then
+                found = "secret"
+            elseif e.spell == want then
+                return "bandage"
+            elseif found == "none" then
+                found = "other"
+            end
         end
     end
-    return false
+    return found
 end
 local function Baseline()
     HookBandage()
@@ -2243,7 +2289,10 @@ Probe:Command("bandage", function()
     for k, v in pairs(BandageState()) do say("bandage " .. k .. " = " .. Probe.Show(v, true)) end
 end, "the Bandage button and Recently Bandaged (#134)")
 
+local AGAIN = "Combat ended before the button was in colour: Stop, then start /fp steps apo bandage again."
+
 Probe:Steps("bandage", {
+    rev = 2,   -- 2: one fight, the bandage's own channel, no aura read in combat (Codex review of #151)
     title = "Recently Bandaged ending in combat (#134)",
     { text = "Out of combat, with debug mode off, at least two bandages you can use on Apotheca's Bandage "
           .. "button, and no Recently Bandaged on you. Press Check.", button = "Check",
@@ -2258,6 +2307,7 @@ Probe:Steps("bandage", {
     { text = "Click the Bandage button (or press its key) and let the bandage finish. The button then "
           .. "greys out.",
       wait = function()
+          if InCombatLockdown() then return false, "out of combat, please" end
           if Apotheca.HasRecentlyBandaged() ~= true then return false, "waiting for Recently Bandaged" end
           return true, BandageState()
       end, timeout = 120,
@@ -2273,34 +2323,38 @@ Probe:Steps("bandage", {
           return true, SinceClick()
       end, timeout = 60,
       check = function()
-          local s = BandageState()
-          return not ChannelSinceClick() and s.debuff == true,
-              "no bandage started; the client said: " .. SinceClick()
+          local s, ch = BandageState(), ChannelSinceClick()
+          return (ch == "none" or ch == "other") and s.debuff == true,
+              "channel " .. ch .. ", debuff " .. tostring(s.debuff) .. "; the client said: " .. SinceClick()
       end },
     { text = "Did a red error message show (something like 'You can't do that yet'), and did the bandage "
           .. "count stay the same?", ask = true },
     { text = "Now get into combat quickly, before the debuff ends (attack a training dummy or a low-level "
-          .. "mob), and keep fighting.",
+          .. "mob), and keep fighting. Don't leave combat until the end of the test.",
       wait = function()
           if not InCombatLockdown() then return false, "waiting for combat" end
+          bandage.testFight = bandage.fight
           return true, BandageState()
       end, timeout = 120,
       check = function()
           local s = BandageState()
-          return s.grey and Armed(s), "at the start of combat: grey " .. tostring(s.grey)
-              .. ", armed " .. tostring(Armed(s)) .. ", ends in " .. tostring(s.left) .. " s"
+          return s.grey and Armed(s), "at the start of combat (fight " .. tostring(bandage.testFight)
+              .. "): grey " .. tostring(s.grey) .. ", armed " .. tostring(Armed(s)) .. ", ends in "
+              .. tostring(s.left) .. " s"
       end },
-    { text = "Keep fighting until the Bandage button is in colour again (up to a minute). Stay in combat.",
+    { text = "Keep fighting until the Bandage button is in colour again (up to a minute). Stay in combat: "
+          .. "leaving it ends the test.",
       wait = function()
+          if not SameFight() then return true, AGAIN end
           local s = BandageState()
-          if not s.combat then return false, "out of combat: get back into the fight" end
           if s.grey then return false, "grey for " .. tostring(s.left) .. " s more" end
           return true, s
       end, timeout = 120,
       check = function()
           local s = BandageState()
-          return s.combat and not s.grey and Armed(s), "in combat " .. tostring(s.combat)
-              .. ", in colour " .. tostring(not s.grey) .. ", armed " .. tostring(Armed(s))
+          if not SameFight() then return false, AGAIN end
+          return not s.grey and Armed(s), "same fight, in colour " .. tostring(not s.grey)
+              .. ", armed " .. tostring(Armed(s))
       end },
     { text = "Remembering your clicks.", auto = true, run = Baseline },
     { text = "Still in combat, click the Bandage button (or press its key). The bandage starts (a fight "
@@ -2310,8 +2364,16 @@ Probe:Steps("bandage", {
           return true, SinceClick()
       end, timeout = 60,
       check = function()
-          return ChannelSinceClick() and InCombatLockdown(),
-              "in combat " .. tostring(InCombatLockdown()) .. "; the client said: " .. SinceClick()
+          local ch = ChannelSinceClick()
+          return SameFight() and (ch == "bandage" or ch == "secret"),
+              "same fight " .. tostring(SameFight() and true or false) .. ", channel " .. ch
+              .. (ch == "secret" and " (confirmed in the next step)" or "") .. "; the client said: " .. SinceClick()
+      end },
+    { text = "The game didn't say which spell started. Did the bandage itself start (its cast bar showed the "
+          .. "bandage's name)?", ask = true,
+      when = function()
+          local ch = ChannelSinceClick()
+          return ch == "secret", "channel " .. ch
       end },
     { text = "Did you see any red error, or 'Interface action failed because of an AddOn'?", ask = true },
     { text = "Leave combat, then press Reload now (or type /reload) to write the results.", reload = true },

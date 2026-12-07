@@ -126,9 +126,12 @@ WoW.unusable[14530] = nil
 -- A secret rank is unreadable too.
 local realInfo = GetProfessionInfo
 GetProfessionInfo = function(i)
-    if i == 5 then return "First Aid", 1, WoW.secret(1), 300, 1, 0, 129 end
+    if i == 5 then return "First Aid", 1, WoW.Secret(1), 300, 1, 0, 129 end
     return realInfo(i)
 end
+local ranks, complete = Apotheca.API.ProfessionRanks()
+check(ranks and ranks[333] == 75 and ranks[129] == nil and complete == false,
+    "a secret rank reads as an incomplete read, Enchanting kept (not a thrown read)")
 update()
 offers("bandage", 14530, "a secret First Aid rank: unknown, the strongest kept")
 GetProfessionInfo = realInfo
