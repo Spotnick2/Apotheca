@@ -22,7 +22,7 @@ Sounds/                — The wheel's open/close sounds (Portal Roulette's), sh
 Libs/LibGlass-1.0/     — NOT in git: the embedded glass material (the wheel's, the glass buttons'), from .pkgmeta externals (packager), the pin's cached copy (deploy, #124) or ..\LibGlass (tests, deploy -SiblingLibs)
 Apotheca_Options.lua   — In-game options: a page and four sub-pages in Esc > Options > AddOns, DB read/write helpers
 Bindings.xml           — Key bindings (main bar and profession bar); loaded by name, NOT listed in the TOC
-Tools/ApothecaProbe/   — DEV-ONLY ForeverProbe module (never packaged): /fp apo probe, scan, scan2, scan3, applytest, bar, prof, proftest, wheel, glass, glassrestore; /fp steps apo scan | probe | wheel | glass; `deploy.ps1 -Probe`
+Tools/ApothecaProbe/   — DEV-ONLY ForeverProbe module (never packaged): /fp apo probe, scan, scan2, scan3, applytest, bar, prof, proftest, wheel, glass, glassrestore, bandage; /fp steps apo scan | probe | wheel | glass | bandage; `deploy.ps1 -Probe`
 .pkgmeta               — BigWigs packager config (release packaging only, not used locally)
 tests/                 — Lua 5.1 unit tests on WowTestKit (tests/kit.pin) with Apotheca's stub; tests/run.ps1
 Tools/deploy.ps1       — deploy to the local Forever AddOns folder
@@ -136,6 +136,8 @@ Registered in the `EVENTS` section near the bottom of `Apotheca.lua`. Key events
 Secure button attributes (`type`, `item`) must **never** be set while `InCombatLockdown()` is true. Use `Apotheca.pendingUpdate = true` to defer updates and apply them in `PLAYER_REGEN_ENABLED`.
 
 `Apotheca.UpdateAllButtons()` returns immediately during combat lockdown. Anything that must stay correct *during* a fight therefore cannot live inside it — either put it in a combat-safe path like `RefreshButtonVisuals`, or re-check the live state at the point of use. The waste-prevention ask overlay does the latter: `IsStillWasteful(btn)` re-reads health and mana on click, because the overlay it belongs to may have been armed before combat started.
+
+**Recently Bandaged (#134)** never clears the Bandage button: a button cleared out of combat could not be armed again in combat, so its key did nothing once the debuff ended mid-fight. It only greys it (`Apotheca.SetBandageGrey`), and the client refuses the bandage while the debuff is on. Auras can't be read in combat, so the grey ends at the debuff's `expirationTime` (`API.PlayerAuraExpiry`, read out of combat), checked on the event frame's `OnUpdate`; an unknown end stays grey until the update after combat. `/fp steps apo bandage` is the in-game check.
 
 ### Layout and the action bars (#40)
 `ApplyLayout` takes orientation, rows, icon size and padding from `Apotheca.LayoutSettings()`: the profile's own settings, with `matchBar` (0 = off, 1-8 = an Edit Mode action bar) replacing the icon size and padding (only: rows and orientation stay the profile's, since the bar often sits beside several stacked action bars) by that bar's, through `API.ActionBarLayout(n)` (`API.ACTION_BARS` names each bar's frame and first button; `GetSettingValue`, plain values; button 45 x icon size, gap padding x icon size; measured in docs/FOREVER-PROBE.md). A read that fails falls back to the profile's settings, which are kept while matching. Edit Mode fires nothing while a slider moves, so the 3-second out-of-combat poll compares the layout with the one last applied (`Apotheca._layoutSig`, shown bar only); `EDIT_MODE_LAYOUTS_UPDATED` covers a saved or switched layout.

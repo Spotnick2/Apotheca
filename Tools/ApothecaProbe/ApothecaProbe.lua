@@ -12,6 +12,7 @@
 --   /fp apo                  the commands
 --   /fp steps apo scan       rebuild the item data: scan, scan2, scan3, /reload
 --   /fp steps apo probe      the bar's APIs out of combat, then in combat
+--   /fp steps apo bandage    Recently Bandaged ending in combat (#134)
 --
 -- A separate, development-only addon (Tools/ApothecaProbe, after
 -- ForeverProbe and Apotheca): never packaged; `pwsh Tools/deploy.ps1
@@ -2157,4 +2158,161 @@ Probe:Steps("glass", {
       run = GlassRestore },
     { text = "Did you see any red error, or 'Interface action failed because of an AddOn'?", ask = true },
     { text = "Press Reload now (or type /reload) to write the results.", reload = true },
+})
+
+-- ============================================================
+-- Recently Bandaged in combat (#134): /fp steps apo bandage
+-- ============================================================
+-- Apotheca no longer clears the Bandage button for Recently Bandaged: it
+-- only greys it, and the grey ends at the debuff's expiry time, in combat
+-- too. What that relies on, unmeasured: the client refuses a bandage while
+-- the debuff is on (nothing used, an error message), the debuff's
+-- expirationTime reads out of combat, and the key uses a bandage in combat
+-- once the debuff has ended.
+
+local bandage = { clicks = 0, events = {} }
+
+-- What the client said after a click: its error messages and the player's
+-- casts, secret-safe.
+local bandageWatch = CreateFrame("Frame")
+Probe:RegisterEvents(bandageWatch, { "UI_ERROR_MESSAGE" })
+for _, ev in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED" }) do
+    Probe:Try("RegisterUnitEvent " .. ev, bandageWatch.RegisterUnitEvent, bandageWatch, ev, "player")
+end
+bandageWatch:SetScript("OnEvent", function(_, event, a1, a2, a3)
+    if bandage.clicks == 0 then return end
+    local e = bandage.events
+    e[#e + 1] = { event = event, at = GetTime(),
+        args = Probe.Show(a1, true) .. " " .. Probe.Show(a2, true) .. " " .. Probe.Show(a3, true) }
+    if #e > 40 then table.remove(e, 1) end
+end)
+
+local function BandageButton() return Apotheca and Apotheca.buttons and Apotheca.buttons.bandage end
+local hooked = false
+local function HookBandage()
+    local btn = BandageButton()
+    if hooked or not btn then return end
+    hooked = true
+    -- A post-hook: it runs after the secure click, never in its way.
+    btn:HookScript("OnClick", function()
+        bandage.clicks = bandage.clicks + 1
+        bandage.lastClick = GetTime()
+    end)
+end
+
+local function BandageState()
+    local btn = BandageButton()
+    if not btn then return { missing = "no Bandage button (Apotheca not loaded?)" } end
+    if not btn.itemID or not btn:IsShown() then return { missing = "the Bandage button is empty or hidden" } end
+    local untilT = btn._bandagedUntil
+    local ok, held = pcall(function() return Apotheca.BuildBagMap()[btn.itemID] end)
+    return {
+        item = btn:GetAttribute("item"), type = btn:GetAttribute("type"),
+        grey = btn.icon:IsDesaturated() and true or false,
+        left = untilT and math.floor((untilT - GetTime()) * 10 + 0.5) / 10 or nil,
+        debuff = Apotheca.HasRecentlyBandaged(), combat = InCombatLockdown() and true or false,
+        held = ok and Probe.Show(held, true) or "unreadable", debug = Apotheca.GetDB().debug == true,
+    }
+end
+local function Armed(s) return s.type == "item" and type(s.item) == "string" end
+
+-- The events since the last click, as one line.
+local function SinceClick()
+    local out = {}
+    for _, e in ipairs(bandage.events) do
+        if bandage.lastClick and e.at >= bandage.lastClick then out[#out + 1] = e.event .. " " .. e.args end
+    end
+    return #out > 0 and table.concat(out, "; ") or "none"
+end
+local function ChannelSinceClick()
+    for _, e in ipairs(bandage.events) do
+        if bandage.lastClick and e.at >= bandage.lastClick and e.event == "UNIT_SPELLCAST_CHANNEL_START" then
+            return true
+        end
+    end
+    return false
+end
+local function Baseline()
+    HookBandage()
+    bandage.base = bandage.clicks
+    return "clicks so far " .. bandage.clicks
+end
+local function Clicked() return bandage.clicks > (bandage.base or 0) and GetTime() - bandage.lastClick >= 1 end
+
+Probe:Command("bandage", function()
+    for k, v in pairs(BandageState()) do say("bandage " .. k .. " = " .. Probe.Show(v, true)) end
+end, "the Bandage button and Recently Bandaged (#134)")
+
+Probe:Steps("bandage", {
+    title = "Recently Bandaged ending in combat (#134)",
+    { text = "Out of combat, with debug mode off, at least two bandages you can use on Apotheca's Bandage "
+          .. "button, and no Recently Bandaged on you. Press Check.", button = "Check",
+      run = function() HookBandage(); return BandageState() end,
+      check = function()
+          local s = BandageState()
+          if s.missing then return false, s.missing end
+          return Armed(s) and not s.grey and s.debuff == false and not s.debug and not s.combat,
+              "armed " .. tostring(Armed(s)) .. ", debuff " .. tostring(s.debuff) .. ", debug " .. tostring(s.debug)
+      end },
+    { text = "Remembering your clicks.", auto = true, run = Baseline },
+    { text = "Click the Bandage button (or press its key) and let the bandage finish. The button then "
+          .. "greys out.",
+      wait = function()
+          if Apotheca.HasRecentlyBandaged() ~= true then return false, "waiting for Recently Bandaged" end
+          return true, BandageState()
+      end, timeout = 120,
+      check = function()
+          local s = BandageState()
+          return s.grey and Armed(s) and type(s.left) == "number" and s.left > 0,
+              "grey " .. tostring(s.grey) .. ", armed " .. tostring(Armed(s)) .. ", ends in " .. tostring(s.left) .. " s"
+      end },
+    { text = "Remembering your clicks.", auto = true, run = Baseline },
+    { text = "Click the greyed Bandage button once. The game should refuse it: nothing is used.",
+      wait = function()
+          if not Clicked() then return false, "waiting for a click" end
+          return true, SinceClick()
+      end, timeout = 60,
+      check = function()
+          local s = BandageState()
+          return not ChannelSinceClick() and s.debuff == true,
+              "no bandage started; the client said: " .. SinceClick()
+      end },
+    { text = "Did a red error message show (something like 'You can't do that yet'), and did the bandage "
+          .. "count stay the same?", ask = true },
+    { text = "Now get into combat quickly, before the debuff ends (attack a training dummy or a low-level "
+          .. "mob), and keep fighting.",
+      wait = function()
+          if not InCombatLockdown() then return false, "waiting for combat" end
+          return true, BandageState()
+      end, timeout = 120,
+      check = function()
+          local s = BandageState()
+          return s.grey and Armed(s), "at the start of combat: grey " .. tostring(s.grey)
+              .. ", armed " .. tostring(Armed(s)) .. ", ends in " .. tostring(s.left) .. " s"
+      end },
+    { text = "Keep fighting until the Bandage button is in colour again (up to a minute). Stay in combat.",
+      wait = function()
+          local s = BandageState()
+          if not s.combat then return false, "out of combat: get back into the fight" end
+          if s.grey then return false, "grey for " .. tostring(s.left) .. " s more" end
+          return true, s
+      end, timeout = 120,
+      check = function()
+          local s = BandageState()
+          return s.combat and not s.grey and Armed(s), "in combat " .. tostring(s.combat)
+              .. ", in colour " .. tostring(not s.grey) .. ", armed " .. tostring(Armed(s))
+      end },
+    { text = "Remembering your clicks.", auto = true, run = Baseline },
+    { text = "Still in combat, click the Bandage button (or press its key). The bandage starts (a fight "
+          .. "interrupts it: that's fine).",
+      wait = function()
+          if not Clicked() then return false, "waiting for a click" end
+          return true, SinceClick()
+      end, timeout = 60,
+      check = function()
+          return ChannelSinceClick() and InCombatLockdown(),
+              "in combat " .. tostring(InCombatLockdown()) .. "; the client said: " .. SinceClick()
+      end },
+    { text = "Did you see any red error, or 'Interface action failed because of an AddOn'?", ask = true },
+    { text = "Leave combat, then press Reload now (or type /reload) to write the results.", reload = true },
 })
