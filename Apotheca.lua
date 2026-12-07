@@ -340,14 +340,25 @@ end
 Apotheca._ResolveCharProfile = ResolveCharProfile
 
 -- Switch to a named profile, creating it from defaults if it doesn't exist.
+-- Refused in combat, as SetDebug is (#143): the secure buttons can't follow
+-- until combat ends, so a switch to a profile with debug on would show "not
+-- consumed" over a button that still uses the item, and one with the bar
+-- off would leave it armed. Nothing is saved then, and the options put the
+-- checkbox back. Returns true when switched.
 function Apotheca.SetProfile(key)
-    if not ApothecaDB then return end
+    if not ApothecaDB then return false end
+    if InCombatLockdown() then
+        print("|cff9966ffApotheca:|r Cannot switch profiles in combat.")
+        if Apotheca.RefreshOptions then Apotheca.RefreshOptions() end
+        return false
+    end
     UseProfile(key)
     SetCharProfile(key)
     Apotheca.UpdateAllButtons()
     if Apotheca.Utility then Apotheca.Utility.Refresh() end
     if Apotheca.GlassButtons then Apotheca.GlassButtons.Apply() end
     if Apotheca.RefreshOptions then Apotheca.RefreshOptions() end
+    return true
 end
 
 function Apotheca.GetActiveProfileKey()
