@@ -112,6 +112,26 @@ WoW.professions = { 7 }
 WoW.professionInfo = { [7] = { 75, 333 } }                -- Enchanting only
 update()
 check(not B.bandage:IsShown(), "professions read, First Aid not among them: no bandage")
+-- First Aid listed but its info unreadable, Enchanting readable: the read
+-- is incomplete, so First Aid is unknown, not rank 0 (Codex review of
+-- #149): the client's IsUsableItem decides.
+WoW.professions = { 5, 7 }
+WoW.professionInfo = { [7] = { 75, 333 } }                -- index 5 answers nil
+update()
+offers("bandage", 14530, "First Aid unreadable beside Enchanting: unknown, the strongest kept")
+WoW.unusable[14530] = true
+update()
+offers("bandage", 1251, "and the client saying no to it still steps down to the Linen")
+WoW.unusable[14530] = nil
+-- A secret rank is unreadable too.
+local realInfo = GetProfessionInfo
+GetProfessionInfo = function(i)
+    if i == 5 then return "First Aid", 1, WoW.secret(1), 300, 1, 0, 129 end
+    return realInfo(i)
+end
+update()
+offers("bandage", 14530, "a secret First Aid rank: unknown, the strongest kept")
+GetProfessionInfo = realInfo
 -- GetProfessions answering nil x7 (70009; also a character with no
 -- profession) is unknown: the client's IsUsableItem decides, and unknown
 -- keeps the item.

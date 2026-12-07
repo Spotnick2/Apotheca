@@ -752,16 +752,19 @@ function Apotheca.PlayerLevel()
 end
 
 -- What the player has for item requirements, read once per bag scan:
--- { level, ranks = API.ProfessionRanks() or nil }.
+-- { level, ranks = API.ProfessionRanks() or nil, complete = that read
+-- listed every profession it found }.
 function Apotheca.RequirementState()
-    return { level = Apotheca.PlayerLevel(), ranks = Apotheca.API.ProfessionRanks() }
+    local ranks, complete = Apotheca.API.ProfessionRanks()
+    return { level = Apotheca.PlayerLevel(), ranks = ranks, complete = complete }
 end
 
 -- Does the player meet the item's own requirements (#133)? Only those that
 -- stay met: the required level and a profession rank (DATA.REQUIRES, from
 -- the tooltip). Never a cooldown, full health, Recently Bandaged or being
--- dead, which pass. true / false, or nil when unknown: the ranks did not
--- read, and the client's IsUsableItem does not say no.
+-- dead, which pass. true / false, or nil when unknown: the profession's
+-- rank did not read (no ranks, or absent from an incomplete read), and the
+-- client's IsUsableItem does not say no.
 local REQUIRES = DATA.REQUIRES or {}
 function Apotheca.MeetsRequirements(itemID, state)
     local req = REQUIRES[itemID]
@@ -769,7 +772,9 @@ function Apotheca.MeetsRequirements(itemID, state)
     state = state or Apotheca.RequirementState()
     if req.level and req.level > state.level then return false end
     if not req.skill then return true end
-    if state.ranks then return (state.ranks[req.skill] or 0) >= req.rank end
+    local rank = state.ranks and state.ranks[req.skill]
+    if rank then return rank >= req.rank end
+    if state.ranks and state.complete then return false end
     if Apotheca.API.ItemUsable(itemID) == false then return false end
     return nil
 end
