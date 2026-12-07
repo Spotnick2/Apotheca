@@ -4,6 +4,9 @@
 
 dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 local D = Apotheca.DATA
 

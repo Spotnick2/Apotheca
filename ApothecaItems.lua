@@ -963,3 +963,461 @@ D.ZONE_RESTRICTED_ITEMS = {
     [272057] = { map = nil, name = "Darkspear Islands" },
     [272058] = { map = nil, name = "Darkspear Islands" },
 }
+
+-- What the character needs to use an offered item (#133): level = the
+-- required level; skill = a profession's skill line (7th value of
+-- GetProfessionInfo) and rank its required rank. Items needing neither
+-- (level 1, no profession) are not listed.
+D.REQUIRES = {
+    [414] = { level = 5 },  -- Dalaran Sharp
+    [422] = { level = 15 },  -- Dwarven Mild
+    [724] = { level = 5 },  -- Goretusk Liver Pie
+    [733] = { level = 5 },  -- Westfall Stew
+    [858] = { level = 3 },  -- Lesser Healing Potion
+    [929] = { level = 12 },  -- Healing Potion
+    [954] = { level = 10 },  -- Scroll of Strength
+    [955] = { level = 5 },  -- Scroll of Intellect
+    [1017] = { level = 15 },  -- Seasoned Wolf Kabob
+    [1082] = { level = 5 },  -- Redridge Goulash
+    [1113] = { level = 5 },  -- Conjured Bread
+    [1114] = { level = 15 },  -- Conjured Rye
+    [1179] = { level = 5 },  -- Ice Cold Milk
+    [1180] = { level = 5 },  -- Scroll of Stamina
+    [1205] = { level = 15 },  -- Melon Juice
+    [1251] = { skill = 129, rank = 1 },  -- Linen Bandage
+    [1477] = { level = 25 },  -- Scroll of Agility II
+    [1478] = { level = 15 },  -- Scroll of Protection II
+    [1487] = { level = 25 },  -- Conjured Pumpernickel
+    [1645] = { level = 35 },  -- Moonberry Juice
+    [1707] = { level = 25 },  -- Stormwind Brie
+    [1708] = { level = 25 },  -- Sweet Nectar
+    [1710] = { level = 21 },  -- Greater Healing Potion
+    [1711] = { level = 20 },  -- Scroll of Stamina II
+    [1712] = { level = 15 },  -- Scroll of Spirit II
+    [2136] = { level = 15 },  -- Conjured Purified Water
+    [2287] = { level = 5 },  -- Haunch of Meat
+    [2288] = { level = 5 },  -- Conjured Fresh Water
+    [2289] = { level = 25 },  -- Scroll of Strength II
+    [2290] = { level = 20 },  -- Scroll of Intellect II
+    [2455] = { level = 5 },  -- Minor Mana Potion
+    [2456] = { level = 5 },  -- Minor Rejuvenation Potion
+    [2457] = { level = 2 },  -- Elixir of Minor Agility
+    [2458] = { level = 2 },  -- Elixir of Minor Fortitude
+    [2581] = { skill = 129, rank = 20 },  -- Heavy Linen Bandage
+    [2683] = { level = 5 },  -- Crab Cake
+    [2684] = { level = 5 },  -- Coyote Steak
+    [2685] = { level = 15 },  -- Succulent Pork Ribs
+    [2687] = { level = 5 },  -- Dry Pork Ribs
+    [2863] = { level = 5 },  -- Coarse Sharpening Stone
+    [2871] = { level = 15 },  -- Heavy Sharpening Stone
+    [2892] = { level = 30 },  -- Deadly Poison
+    [2893] = { level = 38 },  -- Deadly Poison II
+    [3012] = { level = 10 },  -- Scroll of Agility
+    [3220] = { level = 5 },  -- Blood Sausage
+    [3240] = { level = 5 },  -- Coarse Weightstone
+    [3241] = { level = 15 },  -- Heavy Weightstone
+    [3383] = { level = 10 },  -- Elixir of Wisdom
+    [3385] = { level = 14 },  -- Lesser Mana Potion
+    [3388] = { level = 15 },  -- Lesser Troll's Blood Elixir
+    [3389] = { level = 16 },  -- Elixir of Lesser Defense
+    [3390] = { level = 18 },  -- Elixir of Lesser Agility
+    [3391] = { level = 20 },  -- Elixir of Ogre Strength
+    [3530] = { skill = 129, rank = 50 },  -- Wool Bandage
+    [3531] = { skill = 129, rank = 75 },  -- Heavy Wool Bandage
+    [3662] = { level = 5 },  -- Crocolisk Steak
+    [3664] = { level = 15 },  -- Crocolisk Gumbo
+    [3665] = { level = 15 },  -- Curiously Tasty Omelet
+    [3666] = { level = 15 },  -- Gooey Spider Cake
+    [3726] = { level = 5 },  -- Big Bear Steak
+    [3727] = { level = 15 },  -- Hot Lion Chops
+    [3728] = { level = 25 },  -- Tasty Lion Steak
+    [3729] = { level = 15 },  -- Soothing Turtle Bisque
+    [3770] = { level = 15 },  -- Mutton Chop
+    [3771] = { level = 25 },  -- Wild Hog Shank
+    [3772] = { level = 25 },  -- Conjured Spring Water
+    [3775] = { level = 20 },  -- Crippling Poison
+    [3776] = { level = 50 },  -- Crippling Poison II
+    [3825] = { level = 25 },  -- Elixir of Lesser Fortitude
+    [3826] = { level = 26 },  -- Troll's Blood Elixir
+    [3827] = { level = 22 },  -- Mana Potion
+    [3927] = { level = 35 },  -- Fine Aged Cheddar
+    [3928] = { level = 35 },  -- Superior Healing Potion
+    [4419] = { level = 35 },  -- Scroll of Intellect III
+    [4421] = { level = 30 },  -- Scroll of Protection III
+    [4422] = { level = 35 },  -- Scroll of Stamina III
+    [4424] = { level = 30 },  -- Scroll of Spirit III
+    [4425] = { level = 40 },  -- Scroll of Agility III
+    [4426] = { level = 40 },  -- Scroll of Strength III
+    [4457] = { level = 25 },  -- Barbecued Buzzard Wing
+    [4537] = { level = 5 },  -- Tel'Abim Banana
+    [4538] = { level = 15 },  -- Snapvine Watermelon
+    [4539] = { level = 25 },  -- Goldenbark Apple
+    [4541] = { level = 5 },  -- Freshly Baked Bread
+    [4542] = { level = 15 },  -- Moist Cornbread
+    [4544] = { level = 25 },  -- Mulgore Spice Bread
+    [4592] = { level = 5 },  -- Longjaw Mud Snapper
+    [4593] = { level = 15 },  -- Bristle Whisker Catfish
+    [4594] = { level = 25 },  -- Rockscale Cod
+    [4599] = { level = 35 },  -- Cured Ham Steak
+    [4601] = { level = 35 },  -- Soft Banana Bread
+    [4602] = { level = 35 },  -- Moon Harvest Pumpkin
+    [4605] = { level = 5 },  -- Red-speckled Mushroom
+    [4606] = { level = 15 },  -- Spongy Morel
+    [4607] = { level = 25 },  -- Delicious Cave Mold
+    [4608] = { level = 35 },  -- Raw Black Truffle
+    [4791] = { level = 25 },  -- Enchanted Water
+    [5066] = { level = 5 },  -- Fissure Plant
+    [5095] = { level = 5 },  -- Rainbow Fin Albacore
+    [5237] = { level = 24 },  -- Mind-numbing Poison
+    [5476] = { level = 5 },  -- Fillet of Frenzy
+    [5478] = { level = 15 },  -- Dig Rat Stew
+    [5479] = { level = 5 },  -- Crispy Lizard Tail
+    [5480] = { level = 15 },  -- Lean Venison
+    [5509] = { level = 24 },  -- Healthstone
+    [5510] = { level = 36 },  -- Greater Healthstone
+    [5511] = { level = 12 },  -- Lesser Healthstone
+    [5513] = { level = 38 },  -- Mana Jade
+    [5514] = { level = 23 },  -- Mana Agate
+    [5526] = { level = 5 },  -- Clam Chowder
+    [5527] = { level = 15 },  -- Goblin Deviled Clams
+    [6038] = { level = 25 },  -- Giant Clam Scorcho
+    [6149] = { level = 31 },  -- Greater Mana Potion
+    [6316] = { level = 5 },  -- Loch Frenzy Delight
+    [6373] = { level = 18 },  -- Elixir of Fire Power
+    [6450] = { skill = 129, rank = 100 },  -- Silk Bandage
+    [6451] = { skill = 129, rank = 125 },  -- Heavy Silk Bandage
+    [6458] = { level = 5 },  -- Oil Covered Fish
+    [6887] = { level = 35 },  -- Spotted Yellowtail
+    [6947] = { level = 20 },  -- Instant Poison
+    [6949] = { level = 28 },  -- Instant Poison II
+    [6950] = { level = 36 },  -- Instant Poison III
+    [6951] = { level = 38 },  -- Mind-numbing Poison II
+    [7228] = { level = 15 },  -- Tigule's Strawberry Ice Cream
+    [7964] = { level = 25 },  -- Solid Sharpening Stone
+    [7965] = { level = 25 },  -- Solid Weightstone
+    [8007] = { level = 48 },  -- Mana Citrine
+    [8008] = { level = 58 },  -- Mana Ruby
+    [8075] = { level = 35 },  -- Conjured Sourdough
+    [8076] = { level = 45 },  -- Conjured Sweet Roll
+    [8077] = { level = 35 },  -- Conjured Mineral Water
+    [8078] = { level = 45 },  -- Conjured Sparkling Water
+    [8079] = { level = 55 },  -- Conjured Crystal Water
+    [8364] = { level = 25 },  -- Mithril Head Trout
+    [8543] = { level = 25 },  -- Underwater Mushroom Cap
+    [8544] = { skill = 129, rank = 150 },  -- Mageweave Bandage
+    [8545] = { skill = 129, rank = 175 },  -- Heavy Mageweave Bandage
+    [8766] = { level = 45 },  -- Morning Glory Dew
+    [8926] = { level = 44 },  -- Instant Poison IV
+    [8927] = { level = 52 },  -- Instant Poison V
+    [8928] = { level = 60 },  -- Instant Poison VI
+    [8932] = { level = 45 },  -- Alterac Swiss
+    [8948] = { level = 45 },  -- Dried King Bolete
+    [8949] = { level = 27 },  -- Elixir of Agility
+    [8950] = { level = 45 },  -- Homemade Cherry Pie
+    [8951] = { level = 29 },  -- Elixir of Defense
+    [8952] = { level = 45 },  -- Roasted Quail
+    [8953] = { level = 45 },  -- Deep Fried Plantains
+    [8957] = { level = 45 },  -- Spinefin Halibut
+    [8984] = { level = 46 },  -- Deadly Poison III
+    [8985] = { level = 54 },  -- Deadly Poison IV
+    [9155] = { level = 37 },  -- Arcane Elixir
+    [9179] = { level = 37 },  -- Elixir of Greater Intellect
+    [9186] = { level = 52 },  -- Mind-numbing Poison III
+    [9187] = { level = 38 },  -- Elixir of Greater Agility
+    [9206] = { level = 48 },  -- Elixir of Greater Strength
+    [9264] = { level = 40 },  -- Elixir of Shadow Power
+    [9421] = { level = 48 },  -- Major Healthstone
+    [9451] = { level = 15 },  -- Bubbling Water
+    [9681] = { level = 35 },  -- Grilled King Crawler Legs
+    [10305] = { level = 45 },  -- Scroll of Protection IV
+    [10306] = { level = 45 },  -- Scroll of Spirit IV
+    [10307] = { level = 50 },  -- Scroll of Stamina IV
+    [10308] = { level = 50 },  -- Scroll of Intellect IV
+    [10309] = { level = 55 },  -- Scroll of Agility IV
+    [10310] = { level = 55 },  -- Scroll of Strength IV
+    [10841] = { level = 25 },  -- Goldthorn Tea
+    [10918] = { level = 32 },  -- Wound Poison
+    [10920] = { level = 40 },  -- Wound Poison II
+    [10921] = { level = 48 },  -- Wound Poison III
+    [10922] = { level = 56 },  -- Wound Poison IV
+    [11415] = { level = 45 },  -- Mixed Berries
+    [11444] = { level = 45 },  -- Grim Guzzler Boar
+    [11950] = { level = 45 },  -- Windblossom Berries
+    [12209] = { level = 15 },  -- Lean Wolf Steak
+    [12210] = { level = 15 },  -- Roast Raptor
+    [12212] = { level = 35 },  -- Jungle Stew
+    [12213] = { level = 5 },  -- Carrion Surprise
+    [12214] = { level = 15 },  -- Mystery Stew
+    [12215] = { level = 25 },  -- Heavy Kodo Stew
+    [12216] = { level = 25 },  -- Spiced Chili Crab
+    [12218] = { level = 35 },  -- Monster Omelet
+    [12238] = { level = 5 },  -- Darkshore Grouper
+    [12404] = { level = 35 },  -- Dense Sharpening Stone
+    [12643] = { level = 35 },  -- Dense Weightstone
+    [12763] = { level = 45 },  -- Un'Goro Etherfruit
+    [12820] = { level = 45 },  -- Winterfall Firewater
+    [13443] = { level = 41 },  -- Superior Mana Potion
+    [13444] = { level = 49 },  -- Major Mana Potion
+    [13445] = { level = 43 },  -- Elixir of Greater Defense
+    [13446] = { level = 45 },  -- Major Healing Potion
+    [13447] = { level = 38 },  -- Elixir of the Sages
+    [13452] = { level = 46 },  -- Elixir of the Mongoose
+    [13453] = { level = 45 },  -- Elixir of Brute Force
+    [13454] = { level = 47 },  -- Greater Arcane Elixir
+    [13510] = { level = 50 },  -- Flask of the Titans
+    [13511] = { level = 50 },  -- Flask of Distilled Wisdom
+    [13512] = { level = 50 },  -- Flask of Supreme Power
+    [13546] = { level = 25 },  -- Bloodbelly Fish
+    [13724] = { level = 45 },  -- Enriched Manna Biscuit
+    [13755] = { level = 35 },  -- Raw Winter Squid
+    [13810] = { level = 45 },  -- Blessed Sunfruit
+    [13813] = { level = 45 },  -- Blessed Sunfruit Juice
+    [13851] = { level = 25 },  -- Hot Wolf Ribs
+    [13893] = { level = 45 },  -- Large Raw Mightfish
+    [13927] = { level = 35 },  -- Cooked Glossy Mightfish
+    [13928] = { level = 35 },  -- Grilled Squid
+    [13929] = { level = 35 },  -- Hot Smoked Bass
+    [13930] = { level = 35 },  -- Filet of Redgill
+    [13931] = { level = 35 },  -- Nightfin Soup
+    [13932] = { level = 35 },  -- Poached Sunscale Salmon
+    [13933] = { level = 45 },  -- Lobster Stew
+    [13934] = { level = 45 },  -- Mightfish Steak
+    [13935] = { level = 45 },  -- Baked Salmon
+    [14529] = { skill = 129, rank = 200 },  -- Runecloth Bandage
+    [14530] = { skill = 129, rank = 225 },  -- Heavy Runecloth Bandage
+    [16167] = { level = 5 },  -- Versicolor Treat
+    [16168] = { level = 35 },  -- Heaven Peach
+    [16169] = { level = 25 },  -- Wild Ricecake
+    [16170] = { level = 15 },  -- Steamed Mandu
+    [16171] = { level = 45 },  -- Shinsollo
+    [16766] = { level = 35 },  -- Undermine Clam Chowder
+    [16971] = { level = 40 },  -- Clamlette Surprise
+    [17119] = { level = 5 },  -- Deeprun Rat Kabob
+    [17222] = { level = 35 },  -- Spider Sausage
+    [17348] = { level = 45 },  -- Major Healing Draught
+    [17349] = { level = 35 },  -- Superior Healing Draught
+    [17351] = { level = 45 },  -- Major Mana Draught
+    [17352] = { level = 35 },  -- Superior Mana Draught
+    [17404] = { level = 5 },  -- Blended Bean Brew
+    [17406] = { level = 5 },  -- Holiday Cheesewheel
+    [17407] = { level = 25 },  -- Graccu's Homemade Meat Pie
+    [17408] = { level = 35 },  -- Spicy Beefstick
+    [17708] = { level = 28 },  -- Elixir of Frost Power
+    [17747] = { level = 40 },  -- Razorlash Root
+    [18045] = { level = 35 },  -- Tender Wolf Steak
+    [18253] = { level = 50 },  -- Major Rejuvenation Potion
+    [18254] = { level = 35 },  -- Runn Tum Tuber Surprise
+    [18255] = { level = 45 },  -- Runn Tum Tuber
+    [18262] = { level = 50 },  -- Elemental Sharpening Stone
+    [18300] = { level = 55 },  -- Hyjal Nectar
+    [18632] = { level = 25 },  -- Moonbrook Riot Taffy
+    [18633] = { level = 5 },  -- Styleen's Sour Suckerpop
+    [18635] = { level = 35 },  -- Bellara's Nutterbar
+    [18839] = { level = 35 },  -- Combat Healing Potion
+    [18841] = { level = 41 },  -- Combat Mana Potion
+    [19006] = { level = 12 },  -- Lesser Healthstone
+    [19007] = { level = 12 },  -- Lesser Healthstone
+    [19008] = { level = 24 },  -- Healthstone
+    [19009] = { level = 24 },  -- Healthstone
+    [19010] = { level = 36 },  -- Greater Healthstone
+    [19011] = { level = 36 },  -- Greater Healthstone
+    [19012] = { level = 48 },  -- Major Healthstone
+    [19013] = { level = 48 },  -- Major Healthstone
+    [19060] = { level = 45 },  -- Warsong Gulch Enriched Ration
+    [19061] = { level = 35 },  -- Warsong Gulch Iron Ration
+    [19062] = { level = 25 },  -- Warsong Gulch Field Ration
+    [19066] = { level = 45, skill = 129, rank = 225 },  -- Warsong Gulch Runecloth Bandage
+    [19067] = { level = 35, skill = 129, rank = 175 },  -- Warsong Gulch Mageweave Bandage
+    [19068] = { level = 25, skill = 129, rank = 125 },  -- Warsong Gulch Silk Bandage
+    [19224] = { level = 25 },  -- Red Hot Wings
+    [19225] = { level = 45 },  -- Deep Fried Candybar
+    [19299] = { level = 15 },  -- Fizzy Faire Drink
+    [19300] = { level = 35 },  -- Bottled Winterspring Water
+    [19301] = { level = 51 },  -- Alterac Manna Biscuit
+    [19304] = { level = 5 },  -- Spiced Beef Jerky
+    [19305] = { level = 15 },  -- Pickled Kodo Foot
+    [19306] = { level = 35 },  -- Crunchy Frog
+    [19307] = { skill = 129, rank = 225 },  -- Alterac Heavy Runecloth Bandage
+    [19318] = { level = 55 },  -- Bottled Alterac Spring Water
+    [20004] = { level = 53 },  -- Major Troll's Blood Elixir
+    [20007] = { level = 40 },  -- Mageblood Elixir
+    [20031] = { level = 55 },  -- Essence Mango
+    [20062] = { level = 45 },  -- Arathi Basin Enriched Ration
+    [20063] = { level = 25 },  -- Arathi Basin Field Ration
+    [20064] = { level = 35 },  -- Arathi Basin Iron Ration
+    [20065] = { level = 35, skill = 129, rank = 175 },  -- Arathi Basin Mageweave Bandage
+    [20066] = { level = 45, skill = 129, rank = 225 },  -- Arathi Basin Runecloth Bandage
+    [20067] = { level = 25, skill = 129, rank = 125 },  -- Arathi Basin Silk Bandage
+    [20074] = { level = 25 },  -- Heavy Crocolisk Stew
+    [20222] = { level = 45 },  -- Defiler's Enriched Ration
+    [20223] = { level = 25 },  -- Defiler's Field Ration
+    [20224] = { level = 35 },  -- Defiler's Iron Ration
+    [20225] = { level = 45 },  -- Highlander's Enriched Ration
+    [20226] = { level = 25 },  -- Highlander's Field Ration
+    [20227] = { level = 35 },  -- Highlander's Iron Ration
+    [20232] = { level = 35, skill = 129, rank = 175 },  -- Defiler's Mageweave Bandage
+    [20234] = { level = 45, skill = 129, rank = 225 },  -- Defiler's Runecloth Bandage
+    [20235] = { level = 25, skill = 129, rank = 125 },  -- Defiler's Silk Bandage
+    [20237] = { level = 35, skill = 129, rank = 175 },  -- Highlander's Mageweave Bandage
+    [20243] = { level = 45, skill = 129, rank = 225 },  -- Highlander's Runecloth Bandage
+    [20244] = { level = 25, skill = 129, rank = 125 },  -- Highlander's Silk Bandage
+    [20452] = { level = 45 },  -- Smoked Desert Dumplings
+    [20744] = { level = 5 },  -- Minor Wizard Oil
+    [20745] = { level = 20 },  -- Minor Mana Oil
+    [20748] = { level = 45 },  -- Brilliant Mana Oil
+    [20749] = { level = 45 },  -- Brilliant Wizard Oil
+    [20750] = { level = 40 },  -- Wizard Oil
+    [20844] = { level = 60 },  -- Deadly Poison V
+    [21023] = { level = 45 },  -- Dirge's Kickin' Chimaerok Chops
+    [21030] = { level = 35 },  -- Darnassus Kimchi Pie
+    [21031] = { level = 45 },  -- Cabbage Kimchi
+    [21033] = { level = 45 },  -- Radish Kimchi
+    [21072] = { level = 10 },  -- Smoked Sagefish
+    [21217] = { level = 30 },  -- Sagefish Delight
+    [21546] = { level = 40 },  -- Elixir of Holy Power
+    [21552] = { level = 35 },  -- Striped Yellowtail
+    [22324] = { level = 45 },  -- Winter Kimchi
+    [22895] = { level = 55 },  -- Conjured Cinnamon Roll
+    [23160] = { level = 45 },  -- Friendship Bread
+    [23161] = { level = 45 },  -- Freshly-Squeezed Lemonade
+    [23684] = { skill = 129, rank = 225 },  -- Crystal Infused Bandage
+    [211800] = { level = 12 },  -- Scroll of Reintegration
+    [211953] = { level = 20 },  -- Scroll of Arcane Recovery I
+    [211954] = { level = 20 },  -- Scroll of Arcane Accuracy I
+    [211955] = { level = 20 },  -- Scroll of Arcane Protection - Fire I
+    [211956] = { level = 20 },  -- Scroll of Arcane Protection - Frost I
+    [211957] = { level = 20 },  -- Scroll of Arcane Power I
+    [213550] = { level = 16 },  -- Scroll of Polymorph: Odd Melon
+    [217345] = { level = 60 },  -- Sebacious Poison
+    [217346] = { level = 60 },  -- Numbing Poison
+    [217347] = { level = 60 },  -- Atrophic Poison
+    [217398] = { level = 28 },  -- Lesser Arcane Elixir
+    [217495] = { level = 16 },  -- Scroll of Cryoblast
+    [223913] = { level = 40 },  -- Major Healing Potion
+    [223914] = { level = 20 },  -- Greater Healing Potion
+    [226374] = { level = 54 },  -- Occult Poison I
+    [227813] = { level = 55 },  -- Drinkable Stratholme Holy Water
+    [231778] = { level = 55 },  -- Mountain Spring Water
+    [232433] = { level = 50, skill = 129, rank = 300 },  -- Dense Runecloth Bandage
+    [232436] = { level = 45 },  -- Darkclaw Bisque
+    [232438] = { level = 35 },  -- Smoked Redgill
+    [234444] = { level = 60 },  -- Occult Poison II
+    [238637] = { level = 55 },  -- Prowler Steak
+    [238638] = { level = 55 },  -- Filet o' Flank
+    [238639] = { level = 55 },  -- Sunrise Omelette
+    [246948] = { level = 45 },  -- Distilled Firewater
+    [248613] = { level = 15 },  -- Lightning in a Bottle
+    [249796] = { level = 45 },  -- Hyjal Berries
+    [249866] = { level = 5 },  -- Royal Tea
+    [249867] = { level = 15 },  -- Root Tea
+    [249868] = { level = 25 },  -- Triage Tea
+    [249869] = { level = 35 },  -- Sunny Tea
+    [249870] = { level = 45 },  -- Sage's Tea
+    [249872] = { level = 5 },  -- Slimy Smoothie
+    [249873] = { level = 15 },  -- Mrrggl Smrrthle
+    [249874] = { level = 25 },  -- Calcified Smoothie
+    [249875] = { level = 35 },  -- Spicy Smoothie
+    [249876] = { level = 45 },  -- Wicked Smoothie
+    [250065] = { level = 35 },  -- Savory Stag Sliders
+    [250066] = { level = 45 },  -- Soaring Pamplona
+    [250067] = { level = 45 },  -- Bat Hachee
+    [250068] = { level = 45 },  -- Savory Turtle Stew
+    [250069] = { level = 45 },  -- Flank au Poivre
+    [250070] = { level = 45 },  -- Bear Bruscitti
+    [250071] = { level = 45 },  -- Steaming Stag Steak
+    [250072] = { level = 45 },  -- Swiftstrike Steak
+    [250073] = { level = 25 },  -- Raging Raptor Ribs
+    [250074] = { level = 25 },  -- Bear Brisket
+    [250075] = { level = 45 },  -- Prehistoric Pulled Raptor
+    [250076] = { level = 35 },  -- Raptor Rouladen
+    [250077] = { level = 5 },  -- Twice-Spiced Raptor Slice
+    [250078] = { level = 25 },  -- Giant Scrambled Eggs
+    [250080] = { level = 5 },  -- Breakfast Omelette
+    [250081] = { level = 45 },  -- Clam Linguine
+    [250328] = { level = 55 },  -- Elixir of Cunning
+    [250329] = { level = 55 },  -- Elixir of the Phalanx
+    [250330] = { level = 5 },  -- Minor Cleric's Elixir
+    [250331] = { level = 25 },  -- Lesser Cleric's Elixir
+    [250332] = { level = 45 },  -- Cleric's Elixir
+    [250333] = { level = 55 },  -- Greater Cleric's Elixir
+    [250334] = { level = 45 },  -- Elixir of Fortitude
+    [250335] = { level = 55 },  -- Elixir of Greater Fortitude
+    [250336] = { level = 55 },  -- Elixir of Wicked Regeneration
+    [250337] = { level = 55 },  -- Elixir of the Owl
+    [250338] = { level = 55 },  -- Elixir of Sages
+    [250339] = { level = 5 },  -- Minor Mageblood Elixir
+    [250340] = { level = 25 },  -- Lesser Mageblood Elixir
+    [250341] = { level = 55 },  -- Greater Mageblood Elixir
+    [250342] = { level = 25 },  -- Lesser Arcane Elixir
+    [250343] = { level = 55 },  -- Elixir of Nature Power
+    [250344] = { level = 5 },  -- Elixir of Minor Spirit
+    [250345] = { level = 25 },  -- Elixir of Lesser Spirit
+    [250346] = { level = 45 },  -- Elixir of Spirit
+    [250347] = { level = 55 },  -- Elixir of Greater Spirit
+    [250348] = { level = 55 },  -- Elixir of the Whale
+    [250349] = { level = 45 },  -- Elixir of Strength
+    [250350] = { level = 55 },  -- Elixir of Ferocity
+    [250351] = { level = 55 },  -- Elixir of the Grizzly
+    [250353] = { level = 25 },  -- Elixir of Lesser Intellect
+    [250354] = { level = 45 },  -- Elixir of Intellect
+    [252026] = { level = 5 },  -- Gustberry Pie
+    [252027] = { level = 5 },  -- Gustberry Juice
+    [252029] = { level = 5 },  -- Hippogryph Flank
+    [252030] = { level = 5 },  -- Pungent Skycheddar
+    [252032] = { level = 5 },  -- Red Delicious Stormapple
+    [260623] = { level = 25 },  -- Candied Fruit Sampler
+    [260624] = { level = 35 },  -- Pristine Peach
+    [260625] = { level = 35 },  -- Garnished Rice Cake
+    [260627] = { level = 45 },  -- Savory Shen'dralar Steak
+    [260628] = { level = 45 },  -- Stuffed Pumpkin
+    [263509] = { level = 5 },  -- Skywall Souffle
+    [263512] = { level = 5 },  -- Pincer Bites
+    [267341] = { level = 55 },  -- Sweetpaw Jam
+    [268882] = { level = 3 },  -- Perishable Lesser Healing Potion
+    [268883] = { level = 12 },  -- Perishable Healing Potion
+    [268912] = { level = 5 },  -- Expiring Crab Cake
+    [268913] = { level = 5 },  -- Expiring Crocolisk Steak
+    [272053] = { level = 25 },  -- Darkspear Islands Field Ration
+    [272054] = { level = 35 },  -- Darkspear Islands Iron Ration
+    [272055] = { level = 45 },  -- Darkspear Islands Enriched Ration
+    [272056] = { level = 25, skill = 129, rank = 125 },  -- Darkspear Islands Silk Bandage
+    [272057] = { level = 35, skill = 129, rank = 175 },  -- Darkspear Islands Mageweave Bandage
+    [272058] = { level = 45, skill = 129, rank = 225 },  -- Darkspear Islands Runecloth Bandage
+    [274273] = { level = 55 },  -- Flask of Natural Accuracy
+    [274274] = { level = 55 },  -- Flask of Natural Aggression
+    [274275] = { level = 55 },  -- Flask of Natural Precision
+    [274276] = { level = 55 },  -- Flask of Natural Swiftness
+    [274935] = { level = 35 },  -- Tessa's Tonic
+    [274947] = { level = 5 },  -- Scroll of Imbue Lesser Flame
+    [274971] = { level = 25 },  -- Briny Seafood Stew
+    [274976] = { level = 25 },  -- Plain Ol' Paletusk
+    [275067] = { level = 5 },  -- Scroll of Imbue Chillknife
+    [275069] = { level = 5 },  -- Scroll of Rat Familiar
+    [277483] = { level = 16 },  -- Scroll of Frog Familiar
+    [277484] = { level = 16 },  -- Scroll of Confuse Beast
+    [277485] = { level = 16 },  -- Scroll of Imbue Frost
+    [277486] = { level = 16 },  -- Scroll of Imbue Striking
+    [277487] = { level = 16 },  -- Scroll of Imbue Baleflame
+    [277488] = { level = 16 },  -- Scroll of Imbue Iceknife
+    [277489] = { level = 16 },  -- Scroll of Imbue Spark
+    [277491] = { level = 25 },  -- Scroll of Rebuke Elemental
+    [277492] = { level = 25 },  -- Scroll of Khadgar's Unlocking
+    [277493] = { level = 25 },  -- Scroll of Cat Familiar
+    [277494] = { level = 25 },  -- Scroll of Imbue Accuracy
+    [277495] = { level = 25 },  -- Scroll of Imbue Quickening
+    [277496] = { level = 25 },  -- Scroll of Imbue Balefrost
+    [277497] = { level = 25 },  -- Scroll of Imbue Flame
+    [277498] = { level = 25 },  -- Scroll of Imbue Manablade
+    [277499] = { level = 46 },  -- Scroll of Greater Cryoblast
+    [277500] = { level = 46 },  -- Scroll of Imbue Greater Flame
+    [277501] = { level = 46 },  -- Scroll of Imbue Greater Frost
+    [277502] = { level = 46 },  -- Scroll of Imbue Precision
+    [277503] = { level = 46 },  -- Scroll of Imbue Spellbreak
+    [278117] = { level = 5 },  -- Hard Boiled Eggs
+    [278118] = { level = 25 },  -- Rich Broth
+    [278120] = { level = 25 },  -- Fruit Platter
+    [278121] = { level = 15 },  -- Smoked Sausage
+    [278122] = { level = 45 },  -- Carrot Salad
+    [285359] = { level = 45 },  -- Warm Apple Juice
+    [286152] = { level = 35 },  -- Plated Armorfish
+}

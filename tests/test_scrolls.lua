@@ -10,6 +10,9 @@ WoW.AddItem(1, 3, 10308, 3, "Scroll of Intellect IV")
 WoW.AddItem(1, 4, 10307, 3, "Scroll of Stamina IV")
 WoW.AddItem(1, 6, 3012, 3, "Scroll of Agility")
 WoW.AddItem(1, 7, 8008, 2, "Mana Ruby")
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 
 local function shown(key) local b = Apotheca.buttons[key] return b and b:IsShown() and b.itemID ~= nil end

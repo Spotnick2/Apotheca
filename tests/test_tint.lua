@@ -9,6 +9,9 @@ local H = dofile("tests/harness.lua")
 
 WoW.AddItem(0, 1, 4604, 5, "Forest Mushroom Cap")        -- food: health only
 WoW.AddItem(0, 2, 159, 5, "Refreshing Spring Water")     -- drink: mana only
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 
 local food, drink = Apotheca.buttons.food, Apotheca.buttons.drink

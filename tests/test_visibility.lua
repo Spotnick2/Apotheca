@@ -7,6 +7,9 @@ dofile("tests/wow_stubs.lua")
 local H = dofile("tests/harness.lua")
 
 WoW.AddItem(0, 1, 13444, 5, "Major Mana Potion")
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 WoW.strictLockdown = true      -- no insecure Show/Hide on the bar in combat
 local db = ApothecaDB.profiles[ApothecaDB.activeProfile]

@@ -742,6 +742,43 @@ function Apotheca.IsItemUsableHere(itemID)
     return name == where.name
 end
 
+-- The player's level. At PLAYER_LEVEL_UP UnitLevel may still answer the old
+-- one; the event's own level is kept as a floor (Apotheca._levelAtLeast).
+function Apotheca.PlayerLevel()
+    local level = UnitLevel("player") or 1
+    local floor = Apotheca._levelAtLeast
+    if floor and floor > level then return floor end
+    return level
+end
+
+-- What the player has for item requirements, read once per bag scan:
+-- { level, ranks = API.ProfessionRanks() or nil, complete = that read
+-- listed every profession it found }.
+function Apotheca.RequirementState()
+    local ranks, complete = Apotheca.API.ProfessionRanks()
+    return { level = Apotheca.PlayerLevel(), ranks = ranks, complete = complete }
+end
+
+-- Does the player meet the item's own requirements (#133)? Only those that
+-- stay met: the required level and a profession rank (DATA.REQUIRES, from
+-- the tooltip). Never a cooldown, full health, Recently Bandaged or being
+-- dead, which pass. true / false, or nil when unknown: the profession's
+-- rank did not read (no ranks, or absent from an incomplete read), and the
+-- client's IsUsableItem does not say no.
+local REQUIRES = DATA.REQUIRES or {}
+function Apotheca.MeetsRequirements(itemID, state)
+    local req = REQUIRES[itemID]
+    if not req then return true end
+    state = state or Apotheca.RequirementState()
+    if req.level and req.level > state.level then return false end
+    if not req.skill then return true end
+    local rank = state.ranks and state.ranks[req.skill]
+    if rank then return rank >= req.rank end
+    if state.ranks and state.complete then return false end
+    if Apotheca.API.ItemUsable(itemID) == false then return false end
+    return nil
+end
+
 -- ============================================================
 -- ROLE PROFILES
 -- What a role wants from buff food and from each elixir slot, as ordered
@@ -1070,14 +1107,17 @@ local HEALTHSTONE_BUTTON_CONFIG = {
 
 function Apotheca.BuildBagMap()
     local bagMap = {}
+    local state  = Apotheca.RequirementState()
     for _, bag in ipairs(Apotheca.API.CarriedBags()) do
         local numSlots = ContainerGetNumSlots(bag)
         for slot = 1, numSlots do
             local id = ContainerGetItemID(bag, slot)
             -- Items usable only somewhere else (battleground rations,
-            -- bandages, draughts) are left out here, so every finder skips
-            -- them, not only FindBestItem.
-            if id and Apotheca.IsItemUsableHere(id) then
+            -- bandages, draughts), or by a higher level or profession rank
+            -- (#133), are left out here, so every finder skips them and
+            -- offers the strongest rank the player can use.
+            if id and Apotheca.IsItemUsableHere(id)
+                    and Apotheca.MeetsRequirements(id, state) ~= false then
                 local count = ContainerGetCount(bag, slot)
                 if count > 0 then
                     bagMap[id] = (bagMap[id] or 0) + count
@@ -1477,7 +1517,7 @@ end
 -- So a level-1 role-stat food beats a level-55 stat-less one: same XP,
 -- and a stat the role wants.
 function Apotheca.FindBestXPFood(bagMap)
-    local level = UnitLevel("player") or 1
+    local level = Apotheca.PlayerLevel()
     local rank = {}
     -- The first occurrence ranks: the options allow a stat twice.
     for i, stat in ipairs(Apotheca.GetStatPriority() or {}) do
@@ -1670,7 +1710,7 @@ end
 -- client says (a rune, a class). One loop for the poison, oil and stone
 -- finders (/code-review of #33).
 local function FirstUsable(lists, bagMap)
-    local level = UnitLevel("player") or 1
+    local level = Apotheca.PlayerLevel()
     for _, list in ipairs(lists) do
         for _, e in ipairs(list) do
             local count = bagMap[e.id]
@@ -4062,7 +4102,7 @@ Apotheca.API.RegisterEvents(eventFrame,
     "GET_ITEM_INFO_RECEIVED", "PLAYER_LOGOUT", "PLAYER_TALENT_UPDATE",
     "READY_CHECK", "READY_CHECK_FINISHED", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP",
     "DISABLE_XP_GAIN", "ENABLE_XP_GAIN", "PLAYER_EQUIPMENT_CHANGED", "WEAPON_ENCHANT_CHANGED",
-    "EDIT_MODE_LAYOUTS_UPDATED", "UPDATE_BINDINGS")
+    "EDIT_MODE_LAYOUTS_UPDATED", "UPDATE_BINDINGS", "SKILL_LINES_CHANGED")
 
 -- UNIT_MAXHEALTH / UNIT_MAXPOWER: percentage potions are ranked against the
 -- maximum (FindBestPotion), so a Fortitude buff, a level-up or gear can
@@ -4300,8 +4340,16 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
 
     elseif event == "PLAYER_LEVEL_UP" or event == "DISABLE_XP_GAIN" or event == "ENABLE_XP_GAIN" then
-        -- A new level opens better XP food; the cap, or XP turned off,
-        -- hides the button (CanGainXP).
+        -- A new level opens better XP food and higher ranks (#133); the
+        -- cap, or XP turned off, hides the XP Food button (CanGainXP).
+        if event == "PLAYER_LEVEL_UP" and type(arg1) == "number" then
+            Apotheca._levelAtLeast = arg1
+        end
+        if playerReady then RequestUpdate() end
+
+    elseif event == "SKILL_LINES_CHANGED" then
+        -- A profession rank went up: a higher bandage may be usable (#133).
+        -- In combat the update waits for combat's end.
         if playerReady then RequestUpdate() end
 
     elseif event == "LFG_ROLE_UPDATE" or event == "ROLE_CHANGED_INFORM"

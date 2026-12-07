@@ -21,6 +21,9 @@ local DAGGER, STAFF = 900001, 900002
 WoW.itemClass[DAGGER] = { 2, 15, "Daggers" }
 WoW.itemClass[STAFF] = { 2, 10, "Staves" }
 WoW.equipped = { [16] = DAGGER }
+-- Level 60: the items here need up to level 50 (#133: the bar offers
+-- only what the character can use).
+WoW.level = 60
 H.loadAddon()
 WoW.class = "MAGE"
 D = Apotheca.DATA
