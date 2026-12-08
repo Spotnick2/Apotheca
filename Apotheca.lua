@@ -2154,8 +2154,17 @@ local function SavePosition(left, bottom)
     ApothecaCharDB.y       = bottom or 200
 end
 
+-- ApothecaFrame parents secure buttons, so the client refuses ClearAllPoints
+-- and SetPoint on it in lockdown (#135: a /reload or a world entry in
+-- combat reached them). The restore then waits for PLAYER_REGEN_ENABLED;
+-- meanwhile the frame isn't where the player put it, so a logout keeps the
+-- saved spot instead of saving that one (SaveLogoutPosition).
+local positionPending = false
+
 local function RestorePosition()
-    if dock.hosted then return end
+    if dock.hosted then positionPending = false; return end
+    if InCombatLockdown() then positionPending = true; return end
+    positionPending = false
     local db = ApothecaCharDB
     ApothecaFrame:ClearAllPoints()
     if db and db.point and db.x and db.y then
@@ -2743,8 +2752,11 @@ local function StopAnchorDrag()
     end
 end
 
--- The position to save at logout: never one the cursor dragged in combat.
+-- The position to save at logout: never one the cursor dragged in combat,
+-- and never the frame's spot while the restore waits for combat's end
+-- (#135): the saved one stands.
 local function SaveLogoutPosition()
+    if positionPending then return end
     if not dragStopPending then
         SavePosition()
     elseif dropPos and dropPos.x and dropPos.y then
@@ -4466,6 +4478,8 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         -- A drag combat interrupted first (#46), before an update can move
         -- or resize the frame.
         if dragStopPending then StopAnchorDrag(); UpdateAnchorState() end
+        -- A position restore combat held back (#135).
+        if positionPending then RestorePosition() end
         -- The glass buttons switched in combat (#41).
         if Apotheca.GlassButtons and Apotheca.GlassButtons.pending then Apotheca.GlassButtons.Apply() end
         -- Combat ended — reapply secure attributes that were skipped

@@ -260,6 +260,16 @@ local function StopDrag()
 end
 Utility.StopDrag = StopDrag
 
+-- A logout while a drag waits for combat's end (#148): StopDrag can't run,
+-- so the spot combat caught it at is saved here, as the main bar does.
+-- Uncaught (no position then): the last saved spot stands, never the
+-- cursor's. Nothing is moved: SavedVariables only.
+function Utility.SaveLogoutPosition()
+    if not Utility.dragStopPending then return end
+    local p = Utility.dropPos
+    if p and p.x and p.y then SavePosition(p.x, p.y) end
+end
+
 local function AnchorShouldShow()
     return IsAltKeyDown() and not InCombatLockdown() and not Utility.Settings().lockPosition
        and frame:IsVisible() and frame:IsMouseOver()
@@ -411,7 +421,7 @@ Apotheca.API.RegisterEvents(events,
     "SKILL_LINES_CHANGED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE",
     "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN",
     "UPDATE_BINDINGS", "MODIFIER_STATE_CHANGED", "EDIT_MODE_LAYOUTS_UPDATED",
-    "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_DISABLED")
+    "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_DISABLED", "PLAYER_LOGOUT")
 
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
@@ -428,6 +438,8 @@ events:SetScript("OnEvent", function(_, event)
         Utility.Refresh()
     elseif not ready then
         return
+    elseif event == "PLAYER_LOGOUT" then
+        Utility.SaveLogoutPosition()
     elseif event == "PLAYER_REGEN_DISABLED" then
         -- The last moment before lockdown: stop a drag cleanly, where it is.
         if Utility.dragging and not InCombatLockdown() then StopDrag() end
