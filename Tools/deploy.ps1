@@ -98,26 +98,6 @@ function Deploy-Probe {
 
 if ($ProbeOnly) { Deploy-Probe; exit 0 }
 
-# LibGlass at its .pkgmeta pin, unless -SiblingLibs (#124). $libs is never
-# copied into $env:, so a second deploy in this shell gets its own pins.
-if ($SiblingLibs) {
-    $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
-    Write-Host "LibGlass from $LibGlass (-SiblingLibs)"
-} else {
-    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
-    $libs = $null
-    $global:LASTEXITCODE = 0
-    try {
-        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru
-    } catch {
-        Write-Error "Use-LibAt.ps1 could not resolve the .pkgmeta pins: $_ (-SiblingLibs deploys the sibling checkout instead)"; exit 1
-    }
-    if ($LASTEXITCODE -ne 0 -or -not $libs -or -not $libs.LIBGLASS) {
-        Write-Error "Use-LibAt.ps1 gave no LibGlass at the pin (exit $LASTEXITCODE); nothing was deployed. -SiblingLibs deploys the sibling checkout instead."; exit 1
-    }
-    $LibGlass = $libs.LIBGLASS
-}
-
 # Lua files, in TOC order: every non-comment, non-blank line but the
 # library's, which LibGlass's deploy installs.
 $luaFiles = @(Get-Content $TocPath |
@@ -132,14 +112,8 @@ foreach ($f in $luaFiles) {
     }
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $LibGlass "Tools\deploy.ps1"))) {
-    Write-Error "LibGlass checkout not found at $LibGlass (clone github.com/Spotnick2/LibGlass there, or set `$env:LIBGLASS)"
-    exit 1
-}
-
 $dest     = Join-Path $AddOnsPath "Apotheca"
 $manifest = Join-Path $dest ".apotheca-deploy.txt"
-New-Item -ItemType Directory -Force $dest | Out-Null
 
 function Get-Hash([string]$path) { (Get-FileHash -Algorithm SHA256 $path).Hash }
 
@@ -191,6 +165,37 @@ if ($changed.Count -gt 0 -and -not $Force) {
         "local edits into git, or rerun with -Force. Nothing was written.")
     exit 1
 }
+
+# Everything above only read: the installed files are checked before the
+# library is resolved, which may write its cache or fail (Codex on #155),
+# so a conflict is reported, with nothing written, whatever LibGlass does.
+
+# LibGlass at its .pkgmeta pin, unless -SiblingLibs (#124). $libs is never
+# copied into $env:, so a second deploy in this shell gets its own pins.
+if ($SiblingLibs) {
+    $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
+    Write-Host "LibGlass from $LibGlass (-SiblingLibs)"
+} else {
+    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+    $libs = $null
+    $global:LASTEXITCODE = 0
+    try {
+        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru
+    } catch {
+        Write-Error "Use-LibAt.ps1 could not resolve the .pkgmeta pins: $_ (-SiblingLibs deploys the sibling checkout instead)"; exit 1
+    }
+    if ($LASTEXITCODE -ne 0 -or -not $libs -or -not $libs.LIBGLASS) {
+        Write-Error "Use-LibAt.ps1 gave no LibGlass at the pin (exit $LASTEXITCODE); nothing was deployed. -SiblingLibs deploys the sibling checkout instead."; exit 1
+    }
+    $LibGlass = $libs.LIBGLASS
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $LibGlass "Tools\deploy.ps1"))) {
+    Write-Error "LibGlass checkout not found at $LibGlass (clone github.com/Spotnick2/LibGlass there, or set `$env:LIBGLASS)"
+    exit 1
+}
+
+New-Item -ItemType Directory -Force $dest | Out-Null
 
 # The library first: its deploy checks the checkout and may refuse, and a
 # refusal must leave the deployed addon as it was.

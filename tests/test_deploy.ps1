@@ -67,11 +67,16 @@ function Get-Tree {
     (Get-ChildItem $tmp -Recurse -File | Sort-Object FullName |
         ForEach-Object { "$($_.FullName.Substring($tmp.Length)) $((Get-FileHash $_.FullName).Hash)" }) -join "`n"
 }
-function Invoke-Deploy([switch]$Force) {
+# -NoLib: LibGlass can't be found (-SiblingLibs, $env:LIBGLASS nowhere).
+function Invoke-Deploy([switch]$Force, [switch]$NoLib) {
     $a = @("-NoProfile", "-File", $Deploy, "-AddOnsPath", $tmp)
     if ($Force) { $a += "-Force" }
+    if ($NoLib) { $a += "-SiblingLibs" }
+    $saved = $env:LIBGLASS
+    if ($NoLib) { $env:LIBGLASS = Join-Path $tmp "no-such-libglass" }
     $out = & pwsh @a 2>&1 | Out-String
     $code = $LASTEXITCODE
+    $env:LIBGLASS = $saved
     # One line: Write-Error wraps its message with "|" margins.
     $out = ($out -replace '\s*\r?\n\s*\|?\s*', ' ')
     return @{ code = $code; out = $out }
@@ -98,6 +103,7 @@ try {
     Check ($r.out -match 'Nothing was written') "and says nothing was written"
     Check ((Get-Tree) -eq $before) "nothing under AddOns changed"
     Check (-not (Test-Path $libs) -and -not (Test-Path $manifest)) "no LibGlass, no record"
+    Check ($r.out -notmatch 'LIBGLASS =') "the LibGlass pin isn't even resolved (no cache written)"
 
     # Another load order: refused too.
     New-Install $swapped
@@ -106,6 +112,26 @@ try {
     Check ($r.code -ne 0) "a load-order edit: the deploy stops"
     Check ($r.out -match 'order differs') "and says the order differs: $($r.out)"
     Check ((Get-Tree) -eq $before) "nothing under AddOns changed"
+
+    # LibGlass unavailable: the installed files are checked first, so the
+    # conflict is still reported, and nothing is written (Codex on #155).
+    New-Install $withDep
+    $before = Get-Tree
+    $r = Invoke-Deploy -NoLib
+    Check ($r.code -ne 0) "no LibGlass, an added dependency: the deploy stops"
+    Check ($r.out -match '## Dependencies: SomeLib' -and $r.out -match 'Nothing was written') "on the TOC conflict: $($r.out)"
+    Check ($r.out -notmatch 'LibGlass checkout not found') "before LibGlass is looked for"
+    Check ((Get-Tree) -eq $before) "nothing under AddOns changed"
+    # The same setup with a matching install: it really has no LibGlass.
+    New-Install $released
+    $before = Get-Tree
+    $r = Invoke-Deploy -NoLib
+    Check ($r.code -ne 0 -and $r.out -match 'LibGlass checkout not found') "a matching install, no LibGlass: stops on LibGlass: $($r.out)"
+    Check ((Get-Tree) -eq $before) "nothing under AddOns changed"
+    # A first install, no LibGlass: not even the addon folder is made.
+    Remove-Item -Recurse -Force $dest
+    $r = Invoke-Deploy -NoLib
+    Check ($r.code -ne 0 -and -not (Test-Path $dest)) "no install and no LibGlass: no Apotheca folder made"
 
     # -Force overwrites it.
     New-Install $withDep
