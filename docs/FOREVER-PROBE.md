@@ -337,6 +337,14 @@ Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: n
   - **The clam foods became XP food**: Boiled Clams, Clam Chowder, Goblin Deviled Clams, Undermine Clam Chowder and Clam Linguine now give Well Fed Stamina and the 5% kill-XP bonus. They move from Food (and Buff Food) to XP Food.
   - **The five Forever fruits (249791 to 249795) are no longer carried.** At 71309 the client's ItemSparse has no row for them (wago.tools), only the bare Item rows: their data is withheld. Their 69977 values predate the food buff, so they are left out instead of carried a fifth time.
 
+## Recently Bandaged in combat (#134), 2026-12-08, build 71309
+
+`/fp steps apo bandage` (run #992), Linen Bandage (1251, spell 746), against a training dummy. Every check passed:
+- **The debuff's end reads out of combat:** `expirationTime` of Recently Bandaged through `C_UnitAuras.GetAuraDataByIndex`, a plain number (59.3 s left just after the bandage).
+- **The client refuses a bandage while Recently Bandaged is on**, from an armed secure item button: no channel started, a message showed (owner; its colour wasn't noted), and the bandage count didn't change. No `UI_ERROR_MESSAGE` or `UNIT_SPELLCAST_FAILED` reached the probe for that click, so how the client shows the message is not known.
+- **The debuff carried into a fight and ended in it** (39.2 s left at the start of combat): the grey went at its stored end (within the 1-second poll) with no aura read in combat, the button armed throughout.
+- **A click in the same fight once it ended used the bandage:** `UNIT_SPELLCAST_CHANNEL_START` with spell 746, `C_Item.GetItemSpell(1251)`'s own (readable in combat), then `UNIT_SPELLCAST_SUCCEEDED`. The channel's second argument (cast GUID) was nil. No "Interface action failed" and no Bugsy entry.
+
 ## Still to measure
 
 - **The aura of a former-and-again XP food (70959, 71037).** Eat Crocolisk Gumbo (or any of the 13 above), then `/fp apo probe` out of combat: the `player auras` line shows the Well Fed ID. It should be one of `XP_WELL_FED_SPELLS`. If it isn't, the XP Food reminder keeps asking after eating one.

@@ -1898,6 +1898,43 @@ function Apotheca.HasRecentlyBandaged()
     return AurasHave(ReadAuras("HARMFUL"), RECENTLY_BANDAGED_SPELLS, "Recently Bandaged")
 end
 
+-- When Recently Bandaged ends (GetTime's clock), or nil when unknown:
+-- matched as HasRecentlyBandaged matches it, by spell ID or localized name.
+function Apotheca.RecentlyBandagedUntil()
+    local ids, names = {}, { ["Recently Bandaged"] = true }
+    for _, id in ipairs(RECENTLY_BANDAGED_SPELLS) do
+        ids[id] = true
+        local n = SpellName(id)
+        if n then names = { [n] = true } end
+    end
+    return Apotheca.API.PlayerAuraExpiry("HARMFUL", ids, names)
+end
+
+-- Recently Bandaged only greys the Bandage button (#134). Its secure item
+-- stays: the client refuses a bandage while the debuff is on, and a button
+-- cleared out of combat could not be armed again in combat, so the key did
+-- nothing after the debuff ended mid-fight. Auras can't be read in combat,
+-- so the grey ends at the debuff's expiry time (RefreshBandageGrey, on the
+-- event frame's OnUpdate), else when combat ends. Only a grey set here is
+-- taken off here.
+function Apotheca.SetBandageGrey(btn, on, untilT)
+    if on then
+        btn.icon:SetDesaturated(true)
+        btn._bandageGrey, btn._bandagedUntil = true, untilT
+    elseif btn._bandageGrey then
+        btn.icon:SetDesaturated(false)
+        btn._bandageGrey, btn._bandagedUntil = nil, nil
+    end
+end
+
+-- Combat-safe: the grey ends once the debuff's known end has passed.
+function Apotheca.RefreshBandageGrey()
+    local btn = Apotheca.buttons and Apotheca.buttons["bandage"]
+    if btn and btn._bandageGrey and btn._bandagedUntil and GetTime() >= btn._bandagedUntil then
+        Apotheca.SetBandageGrey(btn, false)
+    end
+end
+
 -- ============================================================
 -- ELIXIR BUFF DETECTION
 -- Separate flags per slot so the glow can highlight each missing one.
@@ -2440,24 +2477,16 @@ local function UpdateMageScrollGlow()
     if want then ShowGlow(btn) else HideGlow(btn) end
 end
 
--- Lightweight bandage debuff check called from UNIT_AURA.
--- Toggles the button without a full UpdateAllButtons pass.
+-- Lightweight bandage debuff check called from UNIT_AURA, out of combat:
+-- greys or un-greys the Bandage button. Never its secure item (#134).
 local function UpdateBandageUsability()
     local btn = Apotheca.buttons["bandage"]
     if not btn or not btn.itemID then return end
     if InCombatLockdown() then return end
-    local db = DB()
-    if db.debug then return end
-
-    if Apotheca.HasRecentlyBandaged() then
-        btn:SetAttribute("type", nil)
-        btn:SetAttribute("item", nil)
-        btn.icon:SetDesaturated(true)
-    else
-        -- Re-enable if the debuff just fell off
-        Apotheca.ApplySecureItemAttributes(btn, btn.itemID)
-        btn.icon:SetDesaturated(false)
-    end
+    if DB().debug then return end
+    local bandaged = Apotheca.HasRecentlyBandaged()
+    if bandaged == nil then return end
+    Apotheca.SetBandageGrey(btn, bandaged, bandaged and Apotheca.RecentlyBandagedUntil() or nil)
 end
 
 local function CalcFrameWidth(n)
@@ -3790,14 +3819,13 @@ function UpdateAllButtonsBody()
 
     -- ── Bandage usability ─────────────────────────────────────────
     -- "Recently Bandaged" debuff blocks further bandage use for 60 s.
-    -- Desaturate and disable the button while the debuff is active.
-    if flags.bandage and not db.debug and not InCombatLockdown() then
-        local bandageBtn = Apotheca.buttons["bandage"]
-        if bandageBtn and bandageBtn.itemID and Apotheca.HasRecentlyBandaged() then
-            bandageBtn:SetAttribute("type", nil)
-            bandageBtn:SetAttribute("item", nil)
-            bandageBtn.icon:SetDesaturated(true)
-        end
+    -- Grey the button while it is on; the item stays armed and the client
+    -- refuses the use (#134). ApplyItemToButton just un-greyed the icon.
+    local bandageBtn = Apotheca.buttons["bandage"]
+    bandageBtn._bandageGrey, bandageBtn._bandagedUntil = nil, nil
+    if flags.bandage and not db.debug and not InCombatLockdown() and bandageBtn.itemID
+            and Apotheca.HasRecentlyBandaged() then
+        Apotheca.SetBandageGrey(bandageBtn, true, Apotheca.RecentlyBandagedUntil())
     end
 
     -- ── Clear stale alt-swaps from right-click ──────────────────
@@ -4146,6 +4174,9 @@ local ROLE_POLL = 3
 local rolePollElapsed = 0
 
 eventFrame:SetScript("OnUpdate", function(self, elapsed)
+    -- Recently Bandaged ended, in combat too: the Bandage button's grey goes
+    -- (#134). A texture only, so safe in lockdown.
+    Apotheca.RefreshBandageGrey()
     -- The XP food reminder ends: recompute, the ready check may still glow.
     if remindUntil > 0 and GetTime() >= remindUntil then
         remindUntil = 0

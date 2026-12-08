@@ -173,6 +173,31 @@ function API.PlayerAuras(filter)
     return names, ids
 end
 
+-- When the first of the player's auras matching by spell ID or name ends:
+-- its expirationTime (GetTime's clock), or nil when it isn't there, has no
+-- end, or the read is refused or secret (combat). `spellIDs` and `names`
+-- are sets. For an end that comes in combat, when auras can't be read
+-- (#134).
+function API.PlayerAuraExpiry(filter, spellIDs, names)
+    local ok, t = pcall(function()
+        local i = 1
+        while true do
+            local a = C_UnitAuras.GetAuraDataByIndex("player", i, filter)
+            if not a then return nil end
+            local id, name = a.spellId, a.name
+            if secret(id) or secret(name) then return nil end
+            if (id and spellIDs[id]) or (name and names[name]) then
+                local e = a.expirationTime
+                if secret(e) or type(e) ~= "number" or e <= 0 then return nil end
+                return e
+            end
+            i = i + 1
+        end
+    end)
+    if ok then return t end
+    return nil
+end
+
 -- ------------------------------------------------------------
 -- Secret values
 --

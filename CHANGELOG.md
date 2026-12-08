@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - **The bar offers what your character can use.** Carrying a stronger potion, food, drink, scroll, elixir or bandage than your level or First Aid allows (a Major Healing Potion at level 20, a Heavy Runecloth Bandage with First Aid 1) put that item on the button, and clicking it or its key did nothing. The button now offers the strongest one you can use, and switches to the stronger one when you level up or your First Aid goes up (after combat, if you're fighting). An item that's only waiting on a cooldown, or on Recently Bandaged, stays on its button as before.
 - **Switching profiles waits until you're out of combat.** Ticking "Use character-specific profile" during a fight switched the settings, but the buttons can't change in combat. A profile with debug mode on said your potion wouldn't be used while clicking it still drank it, and a profile with the bar turned off left its keys working. The switch is now refused in combat, like the debug mode switch: Apotheca says so in chat and the box goes back. Tick it again after the fight.
+- **The Bandage key works again when Recently Bandaged ends mid-fight.** If you bandaged before a fight and the debuff was still on when it started, the Bandage button and its key did nothing for the rest of the fight. The button now stays ready: it's greyed out while Recently Bandaged is on, and the game itself refuses a bandage until the debuff ends. The grey goes when the debuff runs out, in combat too.
 
 ## v2.14.0 - 2026-12-06
 
