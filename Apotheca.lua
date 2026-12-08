@@ -724,6 +724,15 @@ for _, kind in ipairs(SCROLL_KINDS) do
 end
 Apotheca.SCROLL_KINDS = SCROLL_KINDS
 
+-- Every scroll's buff, by spell ID (measured: a scroll's aura is its item
+-- spell). A scroll and an elixir can share a buff name (Agility, Strength,
+-- Armor), so an elixir never matches by name an aura that is a scroll's
+-- (#136); the scrolls match the elixirs' names by ID only (HasScrollBuff).
+local SCROLL_AURA_IDS = {}
+for _, kind in ipairs(SCROLL_KINDS) do
+    for _, id in ipairs(kind.spells) do SCROLL_AURA_IDS[id] = true end
+end
+
 -- Weapon oils, strongest first by kind.
 -- Oil entries ({ id, level }) by kind, strongest first.
 local MANA_OIL_ITEMS, WIZARD_OIL_ITEMS = {}, {}
@@ -1423,12 +1432,28 @@ local function ReadAuras(filter)
     return { names = names, ids = ids }
 end
 
+-- Does an aura named `n` run that isn't one of `notIDs` (a set of spell
+-- IDs)? `auras.names[n]` lists the spell IDs carrying the name; false is
+-- an unreadable one, which counts (unknown is not "one of them").
+local function NameHeld(auras, n, notIDs)
+    local l = auras.names[n]
+    if not l then return false end
+    if not notIDs or type(l) ~= "table" then return true end
+    for _, id in ipairs(l) do
+        if not id or not notIDs[id] then return true end
+    end
+    return false
+end
+
 -- Is any of these spells active? `spells` is a list of spell IDs;
 -- `fallback` is an enUS name used only if no ID resolves to a name.
 -- `notByName`: localized names that must NOT match by name, because a
 -- different buff carries the same one (Scroll of Agility and Elixir of
 -- Agility are both "Agility"); those spells match by spell ID only.
-local function AurasHave(auras, spells, fallback, notByName)
+-- `notIDs`: a set of spell IDs whose aura never matches by name: an aura
+-- of that name counts only if one of them isn't its ID (#136: a scroll's
+-- measured aura IDs, so a running Scroll of Agility isn't the elixir).
+local function AurasHave(auras, spells, fallback, notByName, notIDs)
     if not auras then return nil end
     local named = false
     for _, id in ipairs(spells) do
@@ -1436,10 +1461,10 @@ local function AurasHave(auras, spells, fallback, notByName)
         local n = SpellName(id)
         if n then
             named = true
-            if auras.names[n] and not (notByName and notByName[n]) then return true end
+            if not (notByName and notByName[n]) and NameHeld(auras, n, notIDs) then return true end
         end
     end
-    if not named and fallback and auras.names[fallback] then return true end
+    if not named and fallback and NameHeld(auras, fallback, notIDs) then return true end
     return false
 end
 
@@ -2000,15 +2025,30 @@ end
 -- Has any elixir slot's buff come or gone since the last resolve? Cheap
 -- (one aura read), so UNIT_AURA can afford it on every event and only pay
 -- for a full update when a slot actually needs re-resolving.
+-- Which slots' buffs run: one answer for the resolver and the change
+-- detector, so they always agree (#136). A scroll's aura never counts.
+local function ElixirBuffFlags(auras, data)
+    return AurasHave(auras, ALL_FLASK_SPELLS, nil, nil, SCROLL_AURA_IDS),
+           AurasHave(auras, data.battleSpells, nil, nil, SCROLL_AURA_IDS),
+           AurasHave(auras, data.guardianSpells, nil, nil, SCROLL_AURA_IDS)
+end
+
+local function ElixirsOn()
+    local db = DB()
+    return not (db.elixirs and db.elixirs.enabled == false)
+end
+
 function Apotheca.ElixirBuffStateChanged()
+    -- Switched off, the resolve offers nothing whatever runs, so no aura
+    -- can change it (#139: every UNIT_AURA requested a full update). The
+    -- switch's own update resolves it when it's turned back on.
+    if not ElixirsOn() then return false end
     local last = Apotheca._lastElixRes
     if not last then return true end
     local auras = ReadAuras("HELPFUL")
     if not auras then return false end
-    local data = GetPlayerElixirData()
-    return AurasHave(auras, ALL_FLASK_SPELLS) ~= last.hasFlask
-        or AurasHave(auras, data.battleSpells) ~= last.hasBattle
-        or AurasHave(auras, data.guardianSpells) ~= last.hasGuardian
+    local f, b, g = ElixirBuffFlags(auras, GetPlayerElixirData())
+    return f ~= last.hasFlask or b ~= last.hasBattle or g ~= last.hasGuardian
 end
 
 function Apotheca.ResolveElixirs(bagMap)
@@ -2020,8 +2060,7 @@ function Apotheca.ResolveElixirs(bagMap)
         hasFlask    = false, hasBattle  = false, hasGuardian = false,
     }
 
-    local db = DB()
-    if db.elixirs and db.elixirs.enabled == false then return result end
+    if not ElixirsOn() then return result end
     local data = GetPlayerElixirData()
 
     -- One aura read for all three slots. Unreadable: an unknown buff is not
@@ -2029,21 +2068,19 @@ function Apotheca.ResolveElixirs(bagMap)
     -- flask that may already be running.
     local auras = ReadAuras("HELPFUL")
     if not auras then return Apotheca._lastElixRes or result end
-    result.hasFlask    = AurasHave(auras, ALL_FLASK_SPELLS)
-    result.hasBattle   = AurasHave(auras, data.battleSpells)
-    result.hasGuardian = AurasHave(auras, data.guardianSpells)
+    result.hasFlask, result.hasBattle, result.hasGuardian = ElixirBuffFlags(auras, data)
 
     -- Forever has no battle/guardian limit: a flask and elixirs stack, so
-    -- every slot is offered on its own. An item that fits both elixir
-    -- slots goes to the first one only. A slot whose buff is already
+    -- every slot is offered on its own. A slot whose buff is already
     -- running offers nothing: a flask lasts two hours, and a second click
-    -- would only spend another one to refresh it.
-    local fID, fCnt, fTex = BestElixirItem(data.flask,   bagMap)
-    local bID, bCnt, bTex = BestElixirItem(data.battle,  bagMap)
-    local gID, gCnt, gTex = BestElixirItem(data.guardian, bagMap, bID)
-    if result.hasFlask    then fID, fCnt, fTex = nil, 0, nil end
-    if result.hasBattle   then bID, bCnt, bTex = nil, 0, nil end
-    if result.hasGuardian then gID, gCnt, gTex = nil, 0, nil end
+    -- would only spend another one to refresh it. An item that fits both
+    -- elixir slots goes to the first slot only when that slot offers it:
+    -- with the first slot's buff running, it's the second's (#146).
+    local fID, fCnt, fTex, bID, bCnt, bTex, gID, gCnt, gTex
+    if not result.hasFlask  then fID, fCnt, fTex = BestElixirItem(data.flask,  bagMap) end
+    if not result.hasBattle then bID, bCnt, bTex = BestElixirItem(data.battle, bagMap) end
+    if not result.hasGuardian then gID, gCnt, gTex = BestElixirItem(data.guardian, bagMap, bID) end
+    fCnt, bCnt, gCnt = fCnt or 0, bCnt or 0, gCnt or 0
     result.flaskID    = fID ; result.flaskCount    = fCnt ; result.flaskTex    = fTex
     result.battleID   = bID ; result.battleCount   = bCnt ; result.battleTex   = bTex
     result.guardianID = gID ; result.guardianCount = gCnt ; result.guardianTex = gTex
