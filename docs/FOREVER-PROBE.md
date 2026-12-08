@@ -341,7 +341,7 @@ Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: n
 
 `/fp steps apo bandage` (run #992), Linen Bandage (1251, spell 746), against a training dummy. Every check passed:
 - **The debuff's end reads out of combat:** `expirationTime` of Recently Bandaged through `C_UnitAuras.GetAuraDataByIndex`, a plain number (59.3 s left just after the bandage).
-- **The client refuses a bandage while Recently Bandaged is on**, from an armed secure item button: no channel started, a red error message showed (owner), and the bandage count didn't change. No `UI_ERROR_MESSAGE` or `UNIT_SPELLCAST_FAILED` reached the probe for that click, so how the client shows the message is not known.
+- **The client refuses a bandage while Recently Bandaged is on**, from an armed secure item button: no channel started, a message showed (owner; its colour wasn't noted), and the bandage count didn't change. No `UI_ERROR_MESSAGE` or `UNIT_SPELLCAST_FAILED` reached the probe for that click, so how the client shows the message is not known.
 - **The debuff carried into a fight and ended in it** (39.2 s left at the start of combat): the grey went at its stored end (within the 1-second poll) with no aura read in combat, the button armed throughout.
 - **A click in the same fight once it ended used the bandage:** `UNIT_SPELLCAST_CHANNEL_START` with spell 746, `C_Item.GetItemSpell(1251)`'s own (readable in combat), then `UNIT_SPELLCAST_SUCCEEDED`. The channel's second argument (cast GUID) was nil. No "Interface action failed" and no Bugsy entry.
 
