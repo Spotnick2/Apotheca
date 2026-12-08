@@ -1872,9 +1872,34 @@ function Apotheca.MarkStaleStones()
     for _, cfg in ipairs(STONE_BUTTON_CONFIG) do
         local btn = Apotheca.buttons[cfg.key]
         if btn and btn.itemID and btn:IsShown() then
-            btn.icon:SetDesaturated(not Apotheca.StoneFits(btn.itemID, Apotheca.StoneKind(cfg.targetSlot)))
+            btn._staleStone = not Apotheca.StoneFits(btn.itemID, Apotheca.StoneKind(cfg.targetSlot))
+            Apotheca.RepaintGrey(btn)
         end
     end
+end
+
+-- An item button's icon is grey while any of these holds, so one owner
+-- clearing its own reason doesn't un-grey another's (#145): its item ran
+-- out in combat (_outOfStock), Recently Bandaged (_bandageGrey, #134), a
+-- stone the weapon no longer takes (_staleStone, #33), or waste
+-- prevention's BLOCK (_wasteBlocked). The full update resets them with the
+-- item (ApplyItemToButton) and sets again those still true. Desaturation
+-- only: the fullness tint (vertex colour) is its own.
+function Apotheca.RepaintGrey(btn)
+    local grey = btn._outOfStock or btn._bandageGrey or btn._staleStone
+        or (btn._wasteBlocked and (DB().preventWasteMode or "BLOCK") == "BLOCK")
+    btn.icon:SetDesaturated(grey and true or false)
+end
+
+-- The count read after a bag change, in combat too (#145): a button whose
+-- item is used up greys out (the full update that empties it waits for
+-- combat's end, and its key still names the item), and comes back when
+-- one is picked up. Visual only: the secure item stays as it is.
+function Apotheca.SetOutOfStock(btn, out)
+    out = out and true or nil
+    if btn._outOfStock == out then return end
+    btn._outOfStock = out
+    Apotheca.RepaintGrey(btn)
 end
 
 -- ============================================================
@@ -1919,11 +1944,11 @@ end
 -- taken off here.
 function Apotheca.SetBandageGrey(btn, on, untilT)
     if on then
-        btn.icon:SetDesaturated(true)
         btn._bandageGrey, btn._bandagedUntil = true, untilT
+        Apotheca.RepaintGrey(btn)
     elseif btn._bandageGrey then
-        btn.icon:SetDesaturated(false)
         btn._bandageGrey, btn._bandagedUntil = nil, nil
+        Apotheca.RepaintGrey(btn)   -- still grey if out of stock (#145)
     end
 end
 
@@ -3036,7 +3061,8 @@ StaticPopupDialogs["APOTHECA_WASTE_ASK"] = {
             end
             -- Also re-enable the button for subsequent clicks
             Apotheca.ApplySecureItemAttributes(btn, btn.itemID)
-            btn.icon:SetDesaturated(false)
+            btn._wasteBlocked = false
+            Apotheca.RepaintGrey(btn)
             if btn._askOverlay then btn._askOverlay:Hide() end
         end
     end,
@@ -3065,7 +3091,8 @@ StaticPopupDialogs["APOTHECA_ALT_ASK"] = {
             altSwap[data.btnKey] = data.altItemID
             Apotheca.ApplySecureItemAttributes(btn, data.altItemID)
             btn.icon:SetTexture(GetCachedTexture(data.altItemID) or FALLBACK_ICON)
-            btn.icon:SetDesaturated(false)
+            btn._wasteBlocked = false
+            Apotheca.RepaintGrey(btn)
             if btn._askOverlay then btn._askOverlay:Hide() end
         end
     end,
@@ -3132,7 +3159,8 @@ local function CreateAskOverlay(btn)
             -- Hand the button back to the secure path so later clicks skip
             -- this overlay entirely.
             Apotheca.ApplySecureItemAttributes(btn, btn.itemID)
-            btn.icon:SetDesaturated(false)
+            btn._wasteBlocked = false
+            Apotheca.RepaintGrey(btn)
             overlay:Hide()
             return
         end
@@ -3367,6 +3395,9 @@ local function ApplyItemToButton(btn, itemID, count, texture)
 
     btn.itemID = itemID
     Apotheca.ApplySecureItemAttributes(btn, itemID)
+    -- A new pick: the grey reasons start over (RepaintGrey); those still
+    -- true are set again by this update.
+    btn._outOfStock, btn._staleStone = nil, nil
 
     if itemID then
         btn.icon:SetTexture(texture or GetCachedTexture(itemID) or FALLBACK_ICON)
@@ -3410,15 +3441,17 @@ end
 -- ============================================================
 -- COMBAT-SAFE VISUAL REFRESH
 -- ============================================================
--- Refreshes ONLY the cooldown swipe and count text on buttons that
--- already have an itemID assigned. Does not touch secure attributes,
--- layout, Show/Hide, or SetPoint, so it is safe to run during combat
--- lockdown. Used on BAG_UPDATE_COOLDOWN (so the GCD swipe shows the
--- moment an item is used) and alongside BAG_UPDATE_DELAYED (so the
--- stack count ticks down live instead of after combat ends).
+-- Refreshes ONLY the cooldown swipe, the count text and the out-of-stock
+-- grey on buttons that already have an itemID assigned. Does not touch
+-- secure attributes, layout, Show/Hide, or SetPoint, so it is safe to run
+-- during combat lockdown. Used on BAG_UPDATE_COOLDOWN (so the GCD swipe
+-- shows the moment an item is used) and alongside BAG_UPDATE_DELAYED (so
+-- the stack count ticks down live instead of after combat ends, and a
+-- used-up item greys out, #145: 1 and 0 both show no count).
 function Apotheca.RefreshButtonVisuals(countsToo)
     -- Stack counts may be secret in combat. Scan once; on failure keep the
-    -- counts already shown instead of rescanning for every button.
+    -- counts (and the grey) already shown instead of rescanning for every
+    -- button: an unreadable count is not zero.
     local bagMap
     if countsToo then
         local ok, map = pcall(Apotheca.BuildBagMap)
@@ -3430,6 +3463,7 @@ function Apotheca.RefreshButtonVisuals(countsToo)
             if countsToo then
                 local count = bagMap[btn.itemID] or 0
                 btn.countText:SetText(count > 1 and count or "")
+                Apotheca.SetOutOfStock(btn, count == 0)
             end
         end
     end
