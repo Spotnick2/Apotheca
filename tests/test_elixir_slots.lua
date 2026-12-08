@@ -30,9 +30,9 @@ local function auraEvent() WoW.fire("UNIT_AURA", "player") ; WoW.step(0.1) ; WoW
 local function updates() return Apotheca._updateSeq or 0 end
 local function offered(key) return B[key]:IsShown() and B[key].itemID or nil end
 
--- The shared names, as the client scan has them.
+-- The shared names, as the 71309 scan has them (docs/forever-consumables-71309.tsv).
 WoW.spellNames[8116], WoW.spellNames[11328] = "Agility", "Agility"   -- Scroll of Agility II, Elixir of Agility
-WoW.spellNames[8091], WoW.spellNames[11348] = "Armor", "Armor"       -- Scroll of Protection, Elixir of Greater Defense
+WoW.spellNames[8091], WoW.spellNames[11349] = "Armor", "Armor"       -- Scroll of Protection, Elixir of Defense
 
 ------------------------------------------------------------
 -- #136: Agility (the Agility damage profile)
@@ -75,20 +75,20 @@ eq(offered("battle"), 8949, "gone: offered again")
 ------------------------------------------------------------
 -- #136: Armor (the Tank profile's first elixir slot)
 ------------------------------------------------------------
-bagsHold({ { 13445, "Elixir of Greater Defense" } })
+bagsHold({ { 8951, "Elixir of Defense" } })
 aurasAre({})
 roleIs("WARRIOR", { tank = true })
-eq(offered("battle"), 13445, "a tank: Elixir of Greater Defense")
+eq(offered("battle"), 8951, "a tank: Elixir of Defense")
 aurasAre({ { "Armor", 8091 } })                          -- Scroll of Protection
 auraEvent()
-eq(offered("battle"), 13445, "a running Protection scroll (Armor) doesn't fill the slot")
+eq(offered("battle"), 8951, "a running Protection scroll (Armor) doesn't fill the slot")
 check(not Apotheca.ElixirBuffStateChanged(), "and the detector agrees")
-aurasAre({ { "Armor", 8091 }, { "Armor", 11348 } })
+aurasAre({ { "Armor", 8091 }, { "Armor", 11349 } })
 auraEvent()
 eq(offered("battle"), nil, "the elixir's own Armor buff fills it")
 aurasAre({ { "Armor", 8091 } })
 auraEvent()
-eq(offered("battle"), 13445, "the elixir expires: the slot returns")
+eq(offered("battle"), 8951, "the elixir expires, the scroll still runs: the slot returns")
 
 ------------------------------------------------------------
 -- #146: Elixir of the Sages fits both healer slots
