@@ -15,7 +15,8 @@
     wrote (.apotheca-deploy.txt in the install), and the next deploy refuses
     to overwrite a file whose content no longer matches that record. An
     install with no record, from before this script, is compared against the
-    repo instead. -Force overwrites anyway.
+    repo instead: its TOC too, where only the `## Version:` line may differ
+    (#147, Tools/TocCheck.ps1). -Force overwrites anyway.
 
     -Probe also installs the development-only probe (Tools/ApothecaProbe, a
     ForeverProbe module: /fp apo) as its own AddOns folder, through the deploy
@@ -71,6 +72,7 @@ if (-not (Test-Path $AddOnsPath)) {
 }
 
 . (Join-Path $PSScriptRoot "LibGlassPin.ps1")
+. (Join-Path $PSScriptRoot "TocCheck.ps1")
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
 # The probe and its host, through ForeverProbe's own deploy -Module (#122):
@@ -160,21 +162,33 @@ $shipped = @("Apotheca.toc") + $copied
 
 # Refuse to clobber anything edited in place since the last deploy.
 $changed = @()
+$tocDiff = @()
 foreach ($name in $shipped) {
     $installed = Join-Path $dest $name
     if (-not (Test-Path $installed)) { continue }
     $now = Get-Hash $installed
     if ($recorded.ContainsKey($name)) {
         if ($now -ne $recorded[$name]) { $changed += $name }
-    } elseif ($name -ne "Apotheca.toc") {
+    } elseif ($name -eq "Apotheca.toc") {
+        # No record yet: the TOC may differ from the repo's by its version
+        # line only (a release's, or "dev"). Anything else is a local edit
+        # (#147).
+        $tocDiff = @(Compare-TocText (Get-Content $installed -Raw) (Get-Content $TocPath -Raw))
+        if ($tocDiff.Count -gt 0) { $changed += $name }
+    } else {
         # No record yet: an install from before this script. Compare with the repo.
         if ($now -ne (Get-Hash (Join-Path $RepoRoot $name))) { $changed += $name }
     }
 }
 if ($changed.Count -gt 0 -and -not $Force) {
+    # Printed first, a line each: Write-Error wraps its message.
+    if ($tocDiff.Count -gt 0) {
+        Write-Host "The installed Apotheca.toc differs from the repo's beyond its version line:"
+        $tocDiff | ForEach-Object { Write-Host $_ }
+    }
     Write-Error ("These installed files were changed since the last deploy and would be " +
         "overwritten: $($changed -join ', '). Diff them against the repo and bring any " +
-        "local edits into git, or rerun with -Force.")
+        "local edits into git, or rerun with -Force. Nothing was written.")
     exit 1
 }
 
