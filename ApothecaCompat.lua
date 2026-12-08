@@ -163,8 +163,16 @@ function API.PlayerAuras(filter)
         while true do
             local aura = C_UnitAuras.GetAuraDataByIndex("player", i, filter or "HELPFUL")
             if not aura then break end
-            if aura.name then n[aura.name] = true end
-            if aura.spellId then s[aura.spellId] = true end
+            -- Each name lists the spell IDs carrying it (false: no readable
+            -- ID), so a name shared by two buffs can be told apart (#136).
+            local sid = aura.spellId
+            if secret(sid) then sid = nil end
+            if aura.name then
+                local l = n[aura.name]
+                if not l then l = {}; n[aura.name] = l end
+                l[#l + 1] = sid or false
+            end
+            if sid then s[sid] = true end
             i = i + 1
         end
         return n, s

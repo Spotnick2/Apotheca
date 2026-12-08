@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 - **A potion used up in combat shows it.** When you used your last potion (or any item on the bar) during a fight, the button kept its icon until the fight ended, and once the cooldown finished it looked ready again. It now greys out as soon as the last one is gone, and comes back in colour if you pick one up during the fight.
 - **A /reload in combat no longer touches the bar's position.** The main bar moved itself back to its saved spot as you entered the world, which the game refuses during combat. It now waits until the fight is over, and logging out before then keeps your saved spot.
 - **The profession bar keeps a move that combat interrupted, even if you log out.** When combat caught the bar mid-drag, its new spot was only saved once the fight ended, so logging out or reloading first lost it. It is now saved at logout too.
+- **A scroll no longer hides an elixir of the same name.** Scroll of Agility and Elixir of Agility both give a buff called "Agility" (Protection scrolls and Defense elixirs share "Armor"), so with the scroll running the Elixir button disappeared as if the elixir were drunk. Only the elixir's own buff fills the slot now.
+- **An elixir that fits both slots moves to the free one.** A healer with Cleric's Elixir running and only Elixir of the Sages in the bags saw no elixir button at all. Sages is now offered on Elixir 2.
+- **Less work with Elixir / Flask buttons switched off.** With a flask running, every buff change made the bar rebuild itself for nothing.
 
 ## v2.14.0 - 2026-12-06
 
