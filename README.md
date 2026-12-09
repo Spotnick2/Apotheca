@@ -20,7 +20,7 @@ Get it from [CurseForge](https://www.curseforge.com/wow/addons/apotheca), [Wago]
 
 | Button | Picks |
 |---|---|
-| Mana / Health | The strongest potion you carry. Rejuvenation potions come after plain potions of the same strength. Percentage potions (Restored Healing 30%, Restored Mana 20%) are compared using your own maximum health and mana. |
+| Mana / Health | The strongest potion you carry and can use. Rejuvenation potions come after plain potions of the same strength. Percentage potions (Restored Healing 30%, Restored Mana 20%) are compared using your own maximum health and mana. |
 | Mana Gem *(mages)* | The strongest gem that is off cooldown (Ruby, Citrine, Jade, then Agate): each gem has its own. |
 | Mage Scrolls *(mages)* | The mage scrolls you carry and can use (familiars, weapon imbues, Minor Evocation, Cryoblast…), on a wheel that opens around your cursor. Hold its key, move onto a scroll and let go to use it; or click the button (or tap the key) and click a scroll. Esc or another tap closes it. It's built to work in combat, which hasn't been tried in game yet. Imbues go straight onto your main-hand weapon, and only those your weapon can take are shown. On a ready check it glows if your weapon has no imbue or your familiar isn't out. |
 | Healthstone | The strongest stone. |
@@ -28,12 +28,14 @@ Get it from [CurseForge](https://www.curseforge.com/wow/addons/apotheca), [Wago]
 | Food / Drink | The best plain food and water. Conjured items are preferred unless vendor food is clearly better; the threshold is configurable. Food that restores both health and mana can appear on both buttons. Optionally, when a bought item wins, the conjured one you carry gets its own Conjured Food or Conjured Drink button too. |
 | Buff food | Well Fed food for your role's stat priority, which you can reorder in the options. For a healer on Forever that means the teas (mana + healing), the smoothies (mana + spirit), and the new cooking. |
 | XP food *(optional, off by default)* | While you're levelling: food or drink with Forever's 5% kill-XP bonus that you can eat at your level: a stat your role uses first, then the highest level. When you leave combat without that buff, it glows for a few seconds as a reminder. |
-| Flask / Elixir / Elixir 2 | Three separate slots, each offering its best item for your role on its own (for a healer: Distilled Wisdom, Cleric's Elixirs, Mageblood…). Forever has no TBC-style battle/guardian elixir limit. Which elixirs stack with each other hasn't been measured yet; if two don't, please report it. Out of combat, a slot whose buff Apotheca sees running offers nothing until it wears off. A button set up before a fight keeps its item until the fight ends. |
+| Flask / Elixir / Elixir 2 | Three separate slots, each offering its best item for your role on its own (for a healer: Distilled Wisdom, Cleric's Elixirs, Mageblood…). Forever has no TBC-style battle/guardian elixir limit. Which elixirs stack with each other hasn't been measured yet; if two don't, please report it. Out of combat, a slot whose buff Apotheca sees running offers nothing until it wears off, and an elixir that fits both elixir slots goes to the free one. A scroll's buff never counts as an elixir's of the same name (Agility, Strength, Armor). A button set up before a fight keeps its item until the fight ends. |
 | Scrolls | Spirit, Protection, Intellect, Stamina, Strength and Agility: the kinds your role uses, each its own button with the strongest scroll you carry. A scroll doesn't glow while a buff it doesn't stack with is on you (Divine Spirit, Arcane Intellect, Power Word: Fortitude). |
 | Weapon oil | By role: healers get mana oil, casters wizard oil (a Druid or Shaman on Spell damage too), tanks and physical damage mana oil; you can choose instead. Only an oil you can use yet. Left-click applies it to your main-hand weapon; right-click lets you pick the weapon. |
 | Weapon stones *(experimental, chosen per character and hand)* | Pick "Damage stone first" or "Elemental first" for a hand: a sharpening stone for a sharp weapon, a weightstone for a blunt one, Elemental (crit) for any. A stone on the main hand replaces the Weapon Oil button there. Not yet tried in game. |
 | Poisons *(rogues, experimental, off by default)* | One button per hand: your strongest poison of the kind you pick for that hand (Instant and Deadly by default), applied to that weapon on click. Not yet tried on a rogue in game, so please report whether it works. |
-| Bandage | The strongest bandage. Battleground bandages are only offered inside their battleground. |
+| Bandage | The strongest bandage your First Aid allows. Battleground bandages are only offered inside their battleground. While Recently Bandaged is on, the button is greyed out but stays ready, so its key works again the moment the debuff ends, in combat too. |
+
+Every button offers only what your character can use: an item above your level, or a bandage above your First Aid, is passed over for the strongest one you can use, and the button moves up when you level or train.
 
 Every value comes from the WoW: Forever client itself, not from a Vanilla database, because Forever changed many of them. For example, Nightfin Soup now gives spell damage, and a plain healthstone restores what an Improved one did in Vanilla. The items are re-scanned when Blizzard changes them: this release is from client build 1.60.1.71309, where healing potions and food (conjured food and water included) restore 25% more, and the clam dishes became XP food.
 
@@ -68,10 +70,11 @@ The Mage Scrolls wheel is glass of its own, whether or not you use Glass Action 
 
 ## Also
 
-- Ready check: out of combat, the buttons of missing buffs glow (buff food, XP food, flask and elixirs, scrolls, weapon oil, a mage's imbue or familiar), when they have an item and the game lets Apotheca read your buffs. A ready check that starts in combat glows when the fight ends, if it's still going.
+- Ready check: out of combat, the buttons of missing buffs glow (buff food, XP food, flask and elixirs, scrolls, weapon oil, a mage's imbue or familiar), when they have an item and the game lets Apotheca read your buffs. They follow your weapon as you oil or imbue it, go out when a fight starts, and come back after it if the ready check is still going.
+- A button whose last item you use up turns grey, in combat too as soon as the game shows the bag count, and comes back in colour if you pick one up. In combat the button can't change item, so it offers your next one after the fight.
 - Potions, food, drink and healthstones turn grey while the health or mana they restore is full (on by default). An item that restores both, like a rejuvenation potion, keeps its colour. The game colours the icon itself, so this works even though addons can't read your health.
-- Global or per-character profiles.
-- Horizontal or vertical layout, rows, icon size and padding, or the icon size and padding of one of your action bars (Edit Mode), followed as you change it.
+- Global or per-character profiles. You can switch profiles out of combat only: during a fight the switch is refused (the buttons can't change then), so switch again after it.
+- Horizontal or vertical layout (a vertical bar fills each column from top to bottom), rows, icon size and padding, or the icon size and padding of one of your action bars (Edit Mode), followed as you change it.
 - Visibility: always, in combat only, out of combat only, or hidden.
 - Hold **Alt** to drag the bar (unless locked).
 - Debug mode: clicks don't consume anything.
@@ -82,7 +85,7 @@ The Mage Scrolls wheel is glass of its own, whether or not you use Glass Action 
 
 ```text
 /apo          open the options
-/apo status   explain, per button, why it is or isn't clickable
+/apo status   explain, per button, why it is or isn't clickable (for the Mage Scrolls wheel: how many scrolls are on it)
 /apo debug    toggle debug mode (clicks don't consume items)
 /apo utility  show or hide the profession bar
 ```
