@@ -71,9 +71,9 @@ The Mage Scrolls wheel is glass of its own, whether or not you use Glass Action 
 ## Also
 
 - Ready check: out of combat, the buttons of missing buffs glow (buff food, XP food, flask and elixirs, scrolls, weapon oil, a mage's imbue or familiar), when they have an item and the game lets Apotheca read your buffs. They follow your weapon as you oil or imbue it, go out when a fight starts, and come back after it if the ready check is still going.
-- A button whose last item you use up turns grey at once, in combat too, and comes back in colour if you pick one up.
+- A button whose last item you use up turns grey, in combat too as soon as the game shows the bag count, and comes back in colour if you pick one up. In combat the button can't change item, so it offers your next one after the fight.
 - Potions, food, drink and healthstones turn grey while the health or mana they restore is full (on by default). An item that restores both, like a rejuvenation potion, keeps its colour. The game colours the icon itself, so this works even though addons can't read your health.
-- Global or per-character profiles (switched out of combat: the buttons can't change during a fight).
+- Global or per-character profiles. You can switch profiles out of combat only: during a fight the switch is refused (the buttons can't change then), so switch again after it.
 - Horizontal or vertical layout (a vertical bar fills each column from top to bottom), rows, icon size and padding, or the icon size and padding of one of your action bars (Edit Mode), followed as you change it.
 - Visibility: always, in combat only, out of combat only, or hidden.
 - Hold **Alt** to drag the bar (unless locked).

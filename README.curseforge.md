@@ -15,9 +15,9 @@ bandage you carry on one bar, ready to click. When your bags change, the bar cha
   as you level.
 - **A vertical bar fills each column from top to bottom.** With two or more columns, check your
   Button Order once.
-- **Fixes for combat:** the Bandage key works again when Recently Bandaged ends mid-fight, a
-  potion you use up in combat greys out at once, and switching profiles waits until the fight is
-  over.
+- **Fixes for combat:** the Bandage key works again when Recently Bandaged ends mid-fight, and a
+  potion you use up in combat greys out once the game shows it's gone. Profiles can now be
+  switched out of combat only: during a fight the switch is refused, so try again after it.
 - **Elixirs:** a Scroll of Agility no longer hides Elixir of Agility, and an elixir that fits both
   slots moves to the free one.
 - **Ready-check highlights** follow your weapon oil and imbue, and go out when a fight starts.
@@ -26,7 +26,8 @@ bandage you carry on one bar, ready to click. When your bags change, the bar cha
 ## Always the best you carry
 
 No more digging through your bags for the right potion. Each button offers the strongest item of
-its kind you have and can use, and switches to the next one when it runs out:
+its kind you have and can use, and switches to the next one when it runs out (after the fight,
+if you're fighting: the buttons can't change item in combat):
 
 - **Health and mana potions**, healthstones, runes and bandages.
 - **Food and drink**, preferring a mage's conjured food unless bought food is clearly better.
