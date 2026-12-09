@@ -12,6 +12,8 @@ Input:  docs/forever-consumables-<build>.tsv, exported from an in-game
         absent before it, read as 0).
         docs/forever-wellfed-<build>.tsv, next to it: every spell named
         "Well Fed" (`/fp apo scan3`, Tools/export_wellfed.lua), for XP food.
+        Both start with a "# COMPLETE build <build>:" line, and the build
+        must be the one the file name requests (#141): see check_inputs.
 Output: ApothecaItems.lua (Apotheca.DATA), loaded before Apotheca.lua.
 
 Usage:
@@ -76,6 +78,8 @@ PARTIAL = []   # (id, name) of rows whose only Use text is partial, from load()
 def load(path):
     rows = []
     for line in open(path, encoding='utf-8'):
+        if line.startswith('#'):
+            continue
         p = line.rstrip('\n').split('\t')
         if len(p) < 7 or p[3] in ('nil', ''):
             continue
@@ -544,15 +548,65 @@ def xp_food(rows):
     return sorted(out)
 
 
+# The two scans must be one data set (#141): the build the file name asks
+# for, each scan's own header saying that build, and COMPLETE. A consumables
+# export from a first pass alone, or from a spell-text pass a /reload cut
+# short, is INCOMPLETE (Tools/export_scan.lua); a Well Fed scan saved under
+# another build's name carries its real build in its header.
+HEADER = re.compile(r'^# (COMPLETE|INCOMPLETE) build (\d+):')
+SCAN_NAME = re.compile(r'^forever-consumables-(\d+)\.tsv$')
+# The consumable scans exported before #141 have no header. Each is accepted
+# by its exact content (LF line endings), so the committed inputs still
+# reproduce their ApothecaItems.lua and an older tag still builds; any other
+# file without a header is refused.
+LEGACY_SCANS = {
+    '70009': '2349ce1dd35c92c24fd2465de8e19c31513b23de219c56a1c66508e5fccf8355',
+    '70959': 'e5e900aecc90d7783f3fe0d594373f7c97244eaac7fd60ef213387ef7c54ed37',
+    '71037': '8f47b9d9aecc91f0415dced83f7ff9d7d7ed4785ffbf8ba358460f1b8576d53d',
+    '71309': 'bcbd2e72e57194bd561d2e4254aee24faaedfc339d4fcf83176cece0476e8da4',
+}
+
+
+def scan_header(path, what, build):
+    """Refuse a scan whose first line isn't "# COMPLETE build <build>:"."""
+    with open(path, encoding='utf-8') as f:
+        first = f.readline().rstrip('\r\n')
+    m = HEADER.match(first)
+    if not m:
+        return None
+    if m.group(1) != 'COMPLETE':
+        sys.exit('%s is an INCOMPLETE %s: %s' % (path, what, first))
+    if m.group(2) != build:
+        sys.exit('%s is a %s of build %s, not %s: %s' % (path, what, m.group(2), build, first))
+    return first
+
+
+def check_inputs(src, wellfed_src):
+    """The build both scans must be, from the consumables file's name,
+    checked against both headers before anything is generated."""
+    m = SCAN_NAME.match(os.path.basename(src))
+    if not m:
+        sys.exit('%s: expected docs/forever-consumables-<build>.tsv' % src)
+    build = m.group(1)
+    if not scan_header(src, '/fp apo scan + scan2 export', build):
+        import hashlib
+        data = open(src, 'rb').read().replace(b'\r\n', b'\n')
+        if hashlib.sha256(data).hexdigest() != LEGACY_SCANS.get(build):
+            sys.exit('%s has no "# COMPLETE build %s:" line: export it again with '
+                     'Tools/export_scan.lua from a scan whose /fp apo scan2 finished' % (src, build))
+    if not scan_header(wellfed_src, '/fp apo scan3 export', build):
+        sys.exit('%s has no "# COMPLETE build %s:" line: export it again with Tools/export_wellfed.lua'
+                 % (wellfed_src, build))
+    return build
+
+
 def load_wellfed(path):
-    """{spellID: description} from export_wellfed.lua's TSV, refusing an
-    INCOMPLETE scan."""
+    """{spellID: description} from export_wellfed.lua's TSV. Its header
+    (COMPLETE, and the build) is check_inputs'."""
     spells = {}
     with open(path, encoding='utf-8') as f:
-        for i, line in enumerate(f):
+        for line in f:
             line = line.rstrip('\n')
-            if i == 0 and not line.startswith('# COMPLETE'):
-                sys.exit('%s is not a COMPLETE /fp apo scan3 export: %s' % (path, line))
             if line.startswith('#') or not line:
                 continue
             sid, _, desc = line.partition('\t')
@@ -1017,18 +1071,18 @@ if __name__ == '__main__':
     expect = take('--expect-skipped')
     present = take('--expect-present')
     src = sys.argv[1]
-    build_id = re.search(r'(\d{5,})', src)
+    # The Well Fed scan of the same build, next to the consumables scan.
+    wellfed_src = src.replace('forever-consumables-', 'forever-wellfed-')
+    if wellfed_src == src or not os.path.exists(wellfed_src):
+        sys.exit('no Well Fed scan next to %s (expected %s): run /fp apo scan3 and Tools/export_wellfed.lua'
+                 % (src, wellfed_src))
+    build_id = check_inputs(src, wellfed_src)
     rows = load(src)
     # Only the consumables feed the tables; the unequippable Armor >
     # Miscellaneous items (#123: warlock stones, seals) only the mana gems.
     misc = [r for r in rows if r['cls'] == 4]
     rows = [r for r in rows if r['cls'] == 0]
     out, skipped = build(rows, misc)
-    # The Well Fed scan of the same build, next to the consumables scan.
-    wellfed_src = src.replace('forever-consumables-', 'forever-wellfed-')
-    if wellfed_src == src or not os.path.exists(wellfed_src):
-        sys.exit('no Well Fed scan next to %s (expected %s): run /fp apo scan3 and Tools/export_wellfed.lua'
-                 % (src, wellfed_src))
     wellfed = load_wellfed(wellfed_src)
     out['XP_FOOD'] = xp_food(rows)
     out['POISONS'], out['POISON_LABELS'], poison_skipped = poisons(rows)
@@ -1041,7 +1095,7 @@ if __name__ == '__main__':
     out['WELL_FED_SPELLS'] = sorted(wellfed)
     out['ORDINARY_WELL_FED_SPELLS'] = ordinary_well_fed(wellfed, out['XP_WELL_FED_SPELLS'])
     out['REQUIRES'] = requirements(rows + misc, offered_item_ids(out))
-    lua = emit(out, build_id.group(1) if build_id else '?', src.replace('\\', '/'))
+    lua = emit(out, build_id, src.replace('\\', '/'))
     open('ApothecaItems.lua', 'w', encoding='utf-8', newline='\r\n').write(lua)
     for k, v in out.items():
         print('%-22s %d' % (k, len(v)))

@@ -297,7 +297,8 @@ end
 -- line until the item's SPELL is loaded, and on the first run most
 -- potions, elixirs, flasks, scrolls and bandages had none. For the
 -- healer-relevant categories, load each item's spell and read its
--- description directly. Results merge into ApothecaProbeDB.itemScan (as `d`).
+-- description directly. Results merge into ApothecaProbeDB.itemScan (as `d`),
+-- and `spellPass` records the pass's build and whether it finished (#141).
 -- 8 = "Other": healthstones, battleground rations, mana gems, Stratholme
 -- Holy Water and Dense Runecloth Bandage all live there. On 70009 they came
 -- back without spell text because this list left them out (#16).
@@ -347,6 +348,10 @@ local function RunSpellScan()
         return false
     end
     StartScan("spells")
+    -- Recorded before the pass and replaced when it ends (#141): a /reload
+    -- that cuts it short saves done = false, and export_scan.lua marks
+    -- that export INCOMPLETE, as it does a scan no spell pass ran on.
+    scan.spellPass = { build = build, done = false }
 
     local ids = {}
     for id, e in pairs(scan.items) do
@@ -386,6 +391,7 @@ local function RunSpellScan()
             local e = scan.items[id]
             if not Complete(e.d) and not HasFullUseLine(e.t) then still = still + 1 end
         end
+        scan.spellPass = { build = build, done = true, items = count, still = still }
         ScanDone("spells", "spell scan done: " .. count .. " items, " .. still
               .. " still without text. /reload to write the file.")
         return true

@@ -75,6 +75,13 @@ jobs:
             git diff --exit-code --ignore-cr-at-eol ApothecaItems.lua
           fi
 
+      # The generator takes a consumables scan and a Well Fed scan only as one
+      # COMPLETE data set of the build the file name requests (#141). Its
+      # tests are Python, like it; a tag from before them has none.
+      - name: Item data inputs are checked
+        run: |
+          if [ -f tests/test_item_inputs.py ]; then python3 -B tests/test_item_inputs.py; fi
+
       # The tests' scaffolding (WowTestKit) at the commit tests/kit.pin names,
       # outside the checkout, checked to BE that commit. Its data for the
       # pinned build stands in for the API dump, which is local only: event

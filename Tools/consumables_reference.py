@@ -27,6 +27,8 @@ def main(src, dst):
     build = re.search(r'(\d{5,})', src)
     groups, unnamed = {}, 0
     for line in open(src, encoding='utf-8'):
+        if line.startswith('#'):        # export_scan.lua's header (#141)
+            continue
         p = line.rstrip('\n').split('\t')
         if len(p) < 7 or p[3] in ('nil', ''):
             unnamed += 1
