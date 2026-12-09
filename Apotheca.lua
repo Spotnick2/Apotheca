@@ -4115,7 +4115,10 @@ SlashCmdList["APOTHECA"] = function(msg)
                 local name = btn.itemID and (GetItemInfo(btn.itemID) or ("id:" .. btn.itemID))
                               or "(empty)"
                 local why
-                if not btn.itemID then                  why = "no item in bags"
+                if key == "magescrolls" and Apotheca.Wheel then
+                    -- No item of its own: the wheel says (#140).
+                    name, why = Apotheca.Wheel.Status(btn.scrolls, db.debug)
+                elseif not btn.itemID then              why = "no item in bags"
                 elseif db.debug then                    why = "|cffff6600debug mode — will not consume|r"
                 elseif btn._wasteBlocked then           why = "|cffff6600blocked: full "
                                                               .. (btn._wasteResource or "health/mana") .. "|r"
