@@ -656,11 +656,18 @@ end
 -- For /apo status (#140): the wheel's button never holds an item (the
 -- release picks the scroll), so its state is read from the wheel itself.
 -- Returns what it holds and why a release would or wouldn't use a scroll.
--- `debug`: the profile's debug mode, which leaves every slot unarmed.
-function W.Status(scrolls, debug)
-    local n = scrolls and #scrolls or 0
-    if n == 0 then return "(empty)", "no mage scroll in bags" end
-    local shown = math.min(n, W.SLOTS)
+-- What is on the wheel is the header's count, what the secure side holds,
+-- not the button's list, which an inactive bar leaves in place (Codex on
+-- #158). `debug`: the profile's debug mode, which leaves every slot
+-- unarmed. `active`: the button is on an active bar (Apotheca._activeKeys).
+function W.Status(scrolls, debug, active)
+    local held = scrolls and #scrolls or 0
+    if not active then
+        return held > 0 and ("none on the wheel (" .. held .. " in bags)") or "(empty)",
+               "|cffff6600wheel off: the bar is off or inactive, its key does nothing|r"
+    end
+    local shown = tonumber(screen:GetAttribute("count")) or 0
+    if shown == 0 then return "(empty)", "no mage scroll in bags" end
     local what = shown == 1 and "1 scroll on the wheel" or (shown .. " scrolls on the wheel")
     if not screen:GetAttribute("enabled") then
         return what, "|cffff6600wheel off: its key doesn't open it|r"

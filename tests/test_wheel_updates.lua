@@ -139,17 +139,52 @@ line = statusLine()
 check(line and line:find("(empty)", 1, true) and line:find("no mage scroll in bags", 1, true),
       "status, an empty wheel shown: " .. tostring(line))
 
--- The wheel switched off while it has scrolls: its key doesn't open it.
+-- A scroll back: armed, one on the wheel.
 WoW.AddItem(1, 1, CHILL, 3, "Scroll of Imbue Chillknife")
+WoW.AddItem(1, 2, EVO, 2, "Scroll of Minor Evocation")
+WoW.AddItem(1, 3, RAT, 1, "Scroll of Familiar: Rat")
 Apotheca.UpdateAllButtons()
-eq(screen:GetAttribute("enabled"), true, "a scroll back: on")
-local s, why = W.Status(btn.scrolls, false)
-eq(s, "1 scroll on the wheel", "one scroll")
-check(why:find("clickable", 1, true), "armed")
-screen:SetAttribute("enabled", false)                  -- as an inactive bar leaves it
-s, why = W.Status(btn.scrolls, false)
-check(why:find("wheel off", 1, true), "inactive: reported as off, not empty: " .. why)
-s, why = W.Status({}, false)
-eq(why, "no mage scroll in bags", "empty: reported as empty")
+eq(screen:GetAttribute("enabled"), true, "scrolls back: on")
+line = statusLine()
+check(line and line:find("3 scrolls on the wheel", 1, true) and line:find("clickable", 1, true),
+      "status: three, armed: " .. tostring(line))
+
+-- "Enable Apotheca" off (Codex on #158): the inactive update empties the
+-- secure wheel but leaves the button's list. Status reads the wheel.
+local prof = ApothecaDB.profiles[ApothecaDB.activeProfile]
+prof.enabled = false
+Apotheca.UpdateAllButtons()
+eq(screen:GetAttribute("count"), 0, "the bar off: the secure wheel holds none")
+eq(slots[1]:GetAttribute("type"), nil, "and slot 1 is disarmed")
+eq(#btn.scrolls, 3, "while the button's list is left in place")
+local s, why = W.Status(btn.scrolls, false, Apotheca._activeKeys and Apotheca._activeKeys.magescrolls)
+check(not s:find("on the wheel", 1, true) or s:find("none on the wheel", 1, true), "not '3 scrolls on the wheel': " .. s)
+check(why:find("wheel off", 1, true) and why:find("inactive", 1, true), "reported as off: " .. why)
+check(btn:IsShown(), "the button stays shown under the hidden bar, so status lists it")
+line = statusLine()
+check(line and line:find("none on the wheel (3 in bags)", 1, true) and line:find("wheel off", 1, true),
+      "/apo status with the bar off: " .. tostring(line))
+check(line and not line:find("3 scrolls on the wheel", 1, true), "and not the old count")
+prof.enabled = true
+Apotheca.UpdateAllButtons()
+line = statusLine()
+check(line and line:find("3 scrolls on the wheel", 1, true) and line:find("clickable", 1, true),
+      "back on: three, armed: " .. tostring(line))
+
+-- The wheel switched off on its own (the Mage Scrolls option): the button
+-- leaves the bar, so it isn't listed; W.Status still says off.
+prof.mageScrolls.enabled = false
+Apotheca.UpdateAllButtons()
+s, why = W.Status(btn.scrolls, false, Apotheca._activeKeys and Apotheca._activeKeys.magescrolls)
+check(why:find("wheel off", 1, true), "the wheel option off: off, not empty: " .. why)
+prof.mageScrolls.enabled = true
+Apotheca.UpdateAllButtons()
+
+-- Empty and active, out of W.Status directly.
+WoW.bags[1] = {}
+Apotheca.UpdateAllButtons()
+s, why = W.Status(btn.scrolls, false, true)
+eq(s, "(empty)", "active and empty")
+eq(why, "no mage scroll in bags", "reported as empty")
 
 done("test_wheel_updates")
