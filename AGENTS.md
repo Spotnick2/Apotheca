@@ -207,7 +207,7 @@ This is the production Forever client (the beta is closed), and the one `Tools/d
 
 Deploy with `pwsh Tools/deploy.ps1`. It copies the TOC and every Lua file it lists, and writes `## Version: dev` into the installed TOC only.
 
-Installed files have diverged from the repo before (local edits made in the AddOns folder that existed nowhere in git). The script records a hash of everything it writes and refuses to overwrite a file changed since. Bring such edits into git first; `-Force` overrides.
+Installed files have diverged from the repo before (local edits made in the AddOns folder that existed nowhere in git). The script records a hash of everything it writes and refuses to overwrite a file changed since. An install with no record yet is compared with the repo instead, its TOC through `Tools/TocCheck.ps1` (#147): only the `## Version:` line (a release's, or `dev`) and line endings may differ, and anything else (a dependency, a file, the load order) stops the deploy before it writes anything, with the lines that differ. Bring such edits into git first; `-Force` overrides. `pwsh tests/test_deploy.ps1` (local only: it deploys LibGlass at its pin) runs the real deploy against a temp AddOns folder: run it after changing the deploy.
 
 ## Workflow
 

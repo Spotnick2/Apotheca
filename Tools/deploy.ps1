@@ -15,7 +15,8 @@
     wrote (.apotheca-deploy.txt in the install), and the next deploy refuses
     to overwrite a file whose content no longer matches that record. An
     install with no record, from before this script, is compared against the
-    repo instead. -Force overwrites anyway.
+    repo instead: its TOC too, where only the `## Version:` line may differ
+    (#147, Tools/TocCheck.ps1). -Force overwrites anyway.
 
     -Probe also installs the development-only probe (Tools/ApothecaProbe, a
     ForeverProbe module: /fp apo) as its own AddOns folder, through the deploy
@@ -71,6 +72,7 @@ if (-not (Test-Path $AddOnsPath)) {
 }
 
 . (Join-Path $PSScriptRoot "LibGlassPin.ps1")
+. (Join-Path $PSScriptRoot "TocCheck.ps1")
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
 # The probe and its host, through ForeverProbe's own deploy -Module (#122):
@@ -96,26 +98,6 @@ function Deploy-Probe {
 
 if ($ProbeOnly) { Deploy-Probe; exit 0 }
 
-# LibGlass at its .pkgmeta pin, unless -SiblingLibs (#124). $libs is never
-# copied into $env:, so a second deploy in this shell gets its own pins.
-if ($SiblingLibs) {
-    $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
-    Write-Host "LibGlass from $LibGlass (-SiblingLibs)"
-} else {
-    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
-    $libs = $null
-    $global:LASTEXITCODE = 0
-    try {
-        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru
-    } catch {
-        Write-Error "Use-LibAt.ps1 could not resolve the .pkgmeta pins: $_ (-SiblingLibs deploys the sibling checkout instead)"; exit 1
-    }
-    if ($LASTEXITCODE -ne 0 -or -not $libs -or -not $libs.LIBGLASS) {
-        Write-Error "Use-LibAt.ps1 gave no LibGlass at the pin (exit $LASTEXITCODE); nothing was deployed. -SiblingLibs deploys the sibling checkout instead."; exit 1
-    }
-    $LibGlass = $libs.LIBGLASS
-}
-
 # Lua files, in TOC order: every non-comment, non-blank line but the
 # library's, which LibGlass's deploy installs.
 $luaFiles = @(Get-Content $TocPath |
@@ -130,14 +112,8 @@ foreach ($f in $luaFiles) {
     }
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $LibGlass "Tools\deploy.ps1"))) {
-    Write-Error "LibGlass checkout not found at $LibGlass (clone github.com/Spotnick2/LibGlass there, or set `$env:LIBGLASS)"
-    exit 1
-}
-
 $dest     = Join-Path $AddOnsPath "Apotheca"
 $manifest = Join-Path $dest ".apotheca-deploy.txt"
-New-Item -ItemType Directory -Force $dest | Out-Null
 
 function Get-Hash([string]$path) { (Get-FileHash -Algorithm SHA256 $path).Hash }
 
@@ -160,23 +136,66 @@ $shipped = @("Apotheca.toc") + $copied
 
 # Refuse to clobber anything edited in place since the last deploy.
 $changed = @()
+$tocDiff = @()
 foreach ($name in $shipped) {
     $installed = Join-Path $dest $name
     if (-not (Test-Path $installed)) { continue }
     $now = Get-Hash $installed
     if ($recorded.ContainsKey($name)) {
         if ($now -ne $recorded[$name]) { $changed += $name }
-    } elseif ($name -ne "Apotheca.toc") {
+    } elseif ($name -eq "Apotheca.toc") {
+        # No record yet: the TOC may differ from the repo's by its version
+        # line only (a release's, or "dev"). Anything else is a local edit
+        # (#147).
+        $tocDiff = @(Compare-TocText (Get-Content $installed -Raw) (Get-Content $TocPath -Raw))
+        if ($tocDiff.Count -gt 0) { $changed += $name }
+    } else {
         # No record yet: an install from before this script. Compare with the repo.
         if ($now -ne (Get-Hash (Join-Path $RepoRoot $name))) { $changed += $name }
     }
 }
 if ($changed.Count -gt 0 -and -not $Force) {
+    # Printed first, a line each: Write-Error wraps its message.
+    if ($tocDiff.Count -gt 0) {
+        Write-Host "The installed Apotheca.toc differs from the repo's beyond its version line:"
+        $tocDiff | ForEach-Object { Write-Host $_ }
+    }
     Write-Error ("These installed files were changed since the last deploy and would be " +
         "overwritten: $($changed -join ', '). Diff them against the repo and bring any " +
-        "local edits into git, or rerun with -Force.")
+        "local edits into git, or rerun with -Force. Nothing was written.")
     exit 1
 }
+
+# Everything above only read: the installed files are checked before the
+# library is resolved, which may write its cache or fail (Codex on #155),
+# so a conflict is reported, with nothing written, whatever LibGlass does.
+
+# LibGlass at its .pkgmeta pin, unless -SiblingLibs (#124). $libs is never
+# copied into $env:, so a second deploy in this shell gets its own pins.
+if ($SiblingLibs) {
+    $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
+    Write-Host "LibGlass from $LibGlass (-SiblingLibs)"
+} else {
+    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+    $libs = $null
+    $global:LASTEXITCODE = 0
+    try {
+        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru
+    } catch {
+        Write-Error "Use-LibAt.ps1 could not resolve the .pkgmeta pins: $_ (-SiblingLibs deploys the sibling checkout instead)"; exit 1
+    }
+    if ($LASTEXITCODE -ne 0 -or -not $libs -or -not $libs.LIBGLASS) {
+        Write-Error "Use-LibAt.ps1 gave no LibGlass at the pin (exit $LASTEXITCODE); nothing was deployed. -SiblingLibs deploys the sibling checkout instead."; exit 1
+    }
+    $LibGlass = $libs.LIBGLASS
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $LibGlass "Tools\deploy.ps1"))) {
+    Write-Error "LibGlass checkout not found at $LibGlass (clone github.com/Spotnick2/LibGlass there, or set `$env:LIBGLASS)"
+    exit 1
+}
+
+New-Item -ItemType Directory -Force $dest | Out-Null
 
 # The library first: its deploy checks the checkout and may refuse, and a
 # refusal must leave the deployed addon as it was.
