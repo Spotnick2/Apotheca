@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## v2.15.0 - 2026-12-09
 
 ### Read this after updating
 - **A vertical bar now fills each column from top to bottom.** With the bar (or the profession bar) set to Vertical and two or more columns, the buttons ran across the columns, so your first two buttons sat side by side. They now go down the first column, then the next, in your Button Order. If you arranged your order around the old layout, check it once. The bar's size is unchanged, and horizontal bars and single columns look the same as before.

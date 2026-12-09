@@ -8,19 +8,25 @@
 puts the best potion, food, drink, buff food, flask, elixir, scroll, weapon oil, healthstone and
 bandage you carry on one bar, ready to click. When your bags change, the bar changes with them.
 
-## What's new in 2.14.0
+## What's new in 2.15.0
 
-- **Mana Agate gets the Mana Gem button.** Mages under level 38, whose only gem is Agate, now
-  have the button too.
-- **Blizzard's new values.** Healing potions and food, conjured food and water included, restore
-  25% more since client build 71309, and Apotheca ranks them by the new amounts. The clam dishes
-  now give 5% more kill XP, so they move to the XP Food button.
-- **No more login line about the client build.**
+- **Only what you can use.** A potion, food, scroll, elixir or bandage above your level or First
+  Aid no longer takes its button: you get the strongest one you can use, and the button moves up
+  as you level.
+- **A vertical bar fills each column from top to bottom.** With two or more columns, check your
+  Button Order once.
+- **Fixes for combat:** the Bandage key works again when Recently Bandaged ends mid-fight, a
+  potion you use up in combat greys out at once, and switching profiles waits until the fight is
+  over.
+- **Elixirs:** a Scroll of Agility no longer hides Elixir of Agility, and an elixir that fits both
+  slots moves to the free one.
+- **Ready-check highlights** follow your weapon oil and imbue, and go out when a fight starts.
+- **`/apo status`** now says how many scrolls are on the Mage Scrolls wheel.
 
 ## Always the best you carry
 
 No more digging through your bags for the right potion. Each button offers the strongest item of
-its kind you have, and switches to the next one when it runs out:
+its kind you have and can use, and switches to the next one when it runs out:
 
 - **Health and mana potions**, healthstones, runes and bandages.
 - **Food and drink**, preferring a mage's conjured food unless bought food is clearly better.
