@@ -4117,7 +4117,7 @@ SlashCmdList["APOTHECA"] = function(msg)
                 local why
                 if key == "magescrolls" and Apotheca.Wheel then
                     -- No item of its own: the wheel says (#140).
-                    name, why = Apotheca.Wheel.Status(btn.scrolls, db.debug,
+                    name, why = Apotheca.Wheel.Status(db.debug,
                         Apotheca._activeKeys and Apotheca._activeKeys.magescrolls)
                 elseif not btn.itemID then              why = "no item in bags"
                 elseif db.debug then                    why = "|cffff6600debug mode — will not consume|r"
