@@ -26,4 +26,12 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $kit = Get-WowTestKit -RepoRoot $RepoRoot -KitDev:$KitDev
 & (Join-Path $kit "scripts\run.ps1") -RepoRoot $RepoRoot -Toc "Apotheca.toc" `
     -Extra @("Tools\ApothecaProbe\ApothecaProbe.lua") -Lua $Lua
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+
+# The item-data generator's input checks (#141), in Python like the generator.
+$py = Get-Command python -ErrorAction SilentlyContinue
+if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+if (-not $py) { Write-Host "no python on PATH: tests\test_item_inputs.py not run"; exit 1 }
+& $py.Source -B (Join-Path $PSScriptRoot "test_item_inputs.py")
+if ($LASTEXITCODE -ne 0) { $code = 1 }
+exit $code

@@ -72,12 +72,20 @@ check(not Scanned(4, 0, "INVTYPE_FINGER") and not Scanned(4, 1, "") and not Scan
 eq(scan and scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "tooltip text is kept verbatim")
 eq(H.probeMatching("scan done"), 1, "the summary is in the console")
 eq(#WoW.chat, 0, "and nothing in chat")
+eq(scan.build, select(2, GetBuildInfo()), "the scan records its build")
+eq(scan.spellPass, nil, "a first pass alone records no spell pass (#141)")
 
 -- /fp apo scan2 fills in spell text for anything whose tooltip lacked it.
 scan.items[13444].t = { "Major Mana Potion" }
 scan.items[5514].t = { "Mana Agate", "Conjured Item" }   -- no Use line, as on 71309
 fp("scan2")
+check(scan.spellPass and scan.spellPass.done == false
+      and scan.spellPass.build == select(2, GetBuildInfo()),
+      "while scan2 runs, its pass is recorded unfinished: a /reload now saves that (#141)")
 for _ = 1, 200 do WoW.step(1) end
+check(scan.spellPass and scan.spellPass.done == true and scan.spellPass.build == scan.build
+      and scan.spellPass.items == 2,
+      "finished, the pass records its build, done, and the items it loaded (#141)")
 eq(scan.items[13444].d, "Restores 61 health over 18 sec.", "the second pass records the spell description")
 eq(scan.items[5514].d, "Restores 61 health over 18 sec.",
     "and for an Armor > Miscellaneous item, whose subclass (0) is no consumable's (#123)")
