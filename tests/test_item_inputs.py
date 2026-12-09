@@ -6,7 +6,11 @@ name requests, both of them, checked before ApothecaItems.lua is written.
 
 Each case runs the generator in an empty folder, so a refusal is seen to
 write nothing. The committed scans from before #141 (no header) are still
-accepted by their exact content, so they still reproduce.
+accepted by their exact content, so they still reproduce. The fixture is
+the committed 71309 scan, and every comparison is between two generations
+of it, never with the checked-in ApothecaItems.lua: a later rescan changes
+that, and Tools/check_item_data.sh checks it against its own scan (Codex on
+#160).
 """
 
 import os
@@ -66,15 +70,19 @@ def body(lua):
 SCAN = text(os.path.join(DOCS, 'forever-consumables-71309.tsv'))
 WELLFED = text(os.path.join(DOCS, 'forever-wellfed-71309.tsv'))
 WELLFED_OLD = text(os.path.join(DOCS, 'forever-wellfed-71037.tsv'))
-COMMITTED = text(os.path.join(ROOT, 'ApothecaItems.lua'))
 COMPLETE = '# COMPLETE build 71309: %d items; spell-text pass done: 212 loaded, 0 still without text\n' \
     % SCAN.count('\n')
+
+# The committed 71309 scan, from before the header, still generates: the
+# baseline the header cases are compared with.
+code, out, BASELINE = run(SCAN, WELLFED)
+check(code == 0 and BASELINE is not None, 'the committed 71309 scan generates: ' + out[-300:])
 
 # A completed same-build pair: generated, and the header changes nothing.
 code, out, lua = run(COMPLETE + SCAN, WELLFED)
 check(code == 0, 'a COMPLETE pair of build 71309 generates: ' + out[-300:])
-check(lua is not None and body(lua) == body(COMMITTED),
-      'and its Lua is the committed ApothecaItems.lua (the header line is skipped)')
+check(lua is not None and BASELINE is not None and body(lua) == body(BASELINE),
+      'and its Lua is the same as without the header (the header line is skipped)')
 
 # An interrupted second pass: the exporter wrote INCOMPLETE.
 code, out, lua = run('# INCOMPLETE build 71309: 2400 items; the spell-text pass did not finish '
@@ -126,10 +134,6 @@ for build in sorted(B.LEGACY_SCANS):
     except SystemExit as e:
         got = 'refused: %s' % e
     check(got == build, 'the committed scan of %s is accepted: %s' % (build, got))
-# And the committed 71309 scan generates the committed Lua, as CI's drift
-# check (Tools/check_item_data.sh) also asserts.
-code, out, lua = run(SCAN, WELLFED)
-check(code == 0 and body(lua) == body(COMMITTED), 'the committed 71309 scan reproduces ApothecaItems.lua')
 # A committed scan's content under another build's name is not that build's.
 code, out, lua = run(SCAN, WELLFED_OLD, build='71037')
 check(code != 0 and lua is None, "71309's committed scan named 71037 is refused")
