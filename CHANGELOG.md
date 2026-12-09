@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - **A scroll no longer hides an elixir of the same name.** Scroll of Agility and Elixir of Agility both give a buff called "Agility" (Protection scrolls and Defense elixirs share "Armor"), so with the scroll running the Elixir button disappeared as if the elixir were drunk. Only the elixir's own buff fills the slot now.
 - **An elixir that fits both slots moves to the free one.** A healer with Cleric's Elixir running and only Elixir of the Sages in the bags saw no elixir button at all. Sages is now offered on Elixir 2.
 - **Less work with Elixir / Flask buttons switched off.** With a flask running, every buff change made the bar rebuild itself for nothing.
+- **Ready-check highlights follow your weapon.** During a ready check, oiling your weapon (or the oil running out) now updates the Weapon Oil and Mage Scrolls highlights too, not only the poison and stone ones. Highlights also no longer stay lit into a fight that starts during the ready check, and come back after the fight if the ready check is still on.
 
 ## v2.14.0 - 2026-12-06
 

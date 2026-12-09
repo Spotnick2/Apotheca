@@ -2396,15 +2396,14 @@ local function HideGlow(btn)
     end
 end
 
-local function ShowBuffFoodGlow()
-    ShowGlow(Apotheca.buttons["bufffood"])
-end
-
-local function HideBuffFoodGlow()
-    HideGlow(Apotheca.buttons["bufffood"])
-end
-
 local readyCheckActive = false
+
+-- From PLAYER_REGEN_DISABLED to PLAYER_REGEN_ENABLED (#138). The first
+-- fires before lockdown engages, so `not InCombatLockdown()` alone let a
+-- recompute in that window (the event's own, an aura or enchant event, the
+-- deferred full update) turn a ready-check glow back on for the fight.
+local inFight = false
+local function GlowsAllowed() return not inFight and not InCombatLockdown() end
 
 -- The after-combat reminder window, shared by every button that reminds
 -- (XP food, poisons): armed on leaving combat, started after the
@@ -2424,7 +2423,7 @@ local function XPFoodGlowWanted()
     if not btn then return false end
     local reason = readyCheckActive or GetTime() < remindUntil
     -- Not while dead: dying ends combat too, and a ghost cannot eat.
-    return (reason and btn.itemID and btn:IsShown() and not InCombatLockdown()
+    return (reason and btn.itemID and btn:IsShown() and GlowsAllowed()
             and not UnitIsDeadOrGhost("player")
             and Apotheca.HasXPFoodBuff() == false) and true or false
 end
@@ -2445,7 +2444,7 @@ local function CoatingGlowWanted(btn)
     local p = DB()[btn.cfg.group] or {}
     local reason = (readyCheckActive and p.glowOnMissingBuff ~= false)
                    or (p.remind and GetTime() < remindUntil)
-    return (reason and btn.itemID and btn:IsShown() and not InCombatLockdown()
+    return (reason and btn.itemID and btn:IsShown() and GlowsAllowed()
             and not UnitIsDeadOrGhost("player")
             and Apotheca.API.HandCoated(btn.cfg.targetSlot) == false) and true or false
 end
@@ -2468,18 +2467,18 @@ local function UpdateBuffFoodGlow()
     -- Only a button on the bar (a hidden one keeps its last itemID). And not
     -- while XP Food asks to be eaten: Well Fed doesn't stack, so two glows
     -- would read as "eat both" when the second replaces the first.
-    if readyCheckActive and glowEnabled and btn.itemID and btn:IsShown()
+    if readyCheckActive and glowEnabled and btn.itemID and btn:IsShown() and GlowsAllowed()
             and not XPFoodGlowWanted() and Apotheca.HasFoodBuff() == false then
-        ShowBuffFoodGlow()
+        ShowGlow(btn)
     else
-        HideBuffFoodGlow()
+        HideGlow(btn)
     end
 end
 
 -- Glow elixir buttons during a ready check if their buff is missing.
 -- elixRes is the result table from Apotheca.ResolveElixirs().
 local function UpdateElixirGlow(elixRes)
-    if not readyCheckActive or not elixRes then
+    if not readyCheckActive or not elixRes or not GlowsAllowed() then
         HideGlow(Apotheca.buttons["flask"])
         HideGlow(Apotheca.buttons["battle"])
         HideGlow(Apotheca.buttons["guardian"])
@@ -2501,7 +2500,7 @@ local function UpdateScrollGlow()
     local glowEnabled = db.scrolls and db.scrolls.glowOnMissingBuff
     -- One aura read for every kind; only buttons on the bar can glow (a
     -- kind the role does not want keeps a stale itemID while hidden).
-    local auras = readyCheckActive and glowEnabled and ReadAuras("HELPFUL") or nil
+    local auras = readyCheckActive and glowEnabled and GlowsAllowed() and ReadAuras("HELPFUL") or nil
     for _, kind in ipairs(SCROLL_KINDS) do
         local btn = Apotheca.buttons[kind.key]
         if btn then
@@ -2519,7 +2518,7 @@ local function UpdateWeaponOilGlow()
     local btn = Apotheca.buttons["weaponoil"]
     if not btn then return end
     local glowEnabled = db.weaponOil and db.weaponOil.glowOnMissingBuff
-    if readyCheckActive and glowEnabled and btn.itemID and btn:IsShown()
+    if readyCheckActive and glowEnabled and btn.itemID and btn:IsShown() and GlowsAllowed()
             and Apotheca.API.HandCoated(16) == false then
         ShowGlow(btn)
     else
@@ -2536,7 +2535,7 @@ local function UpdateMageScrollGlow()
     local s = DB().mageScrolls
     local want = false
     if readyCheckActive and not (s and s.glowOnMissingBuff == false) and btn:IsShown()
-            and not InCombatLockdown() then
+            and GlowsAllowed() then
         local imbue, familiar = false, false
         for _, r in ipairs(btn.scrolls or {}) do
             if r.entry.kind == "imbue" then imbue = true end
@@ -2546,6 +2545,21 @@ local function UpdateMageScrollGlow()
             or (familiar and Apotheca.HasFamiliar() == false)
     end
     if want then ShowGlow(btn) else HideGlow(btn) end
+end
+
+-- Every indicator a ready check can light, recomputed from state: each
+-- shows only while a reason holds and GlowsAllowed(), so the same call
+-- lights them, puts them out, or brings them back after combat.
+-- A field, not a local: Apotheca.lua's main chunk is at Lua 5.1's limit of
+-- 200 locals.
+function Apotheca.UpdateReadyCheckGlows(elixRes)
+    UpdateBuffFoodGlow()
+    UpdateElixirGlow(elixRes)
+    UpdateScrollGlow()
+    UpdateWeaponOilGlow()
+    UpdateMageScrollGlow()
+    UpdateXPFoodGlow()
+    UpdateCoatingGlow()
 end
 
 -- Lightweight bandage debuff check called from UNIT_AURA, out of combat:
@@ -4408,37 +4422,18 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         -- glows on PLAYER_REGEN_ENABLED. The glow checks are tri-state and
         -- show nothing while auras are unreadable.
         readyCheckActive = true
-        if playerReady and not InCombatLockdown() then
-            UpdateBuffFoodGlow()
-            UpdateElixirGlow(Apotheca._lastElixRes)
-            UpdateScrollGlow()
-            UpdateWeaponOilGlow()
-            UpdateMageScrollGlow()
-            UpdateXPFoodGlow()
-            UpdateCoatingGlow()
-        end
+        if playerReady then Apotheca.UpdateReadyCheckGlows(Apotheca._lastElixRes) end
 
     elseif event == "READY_CHECK_FINISHED" then
         readyCheckActive = false
-        HideBuffFoodGlow()
-        UpdateElixirGlow(nil)
-        UpdateScrollGlow()
-        UpdateWeaponOilGlow()
-        UpdateMageScrollGlow()
-        UpdateXPFoodGlow()
-        UpdateCoatingGlow()
+        Apotheca.UpdateReadyCheckGlows(nil)
 
     elseif event == "PLAYER_REGEN_DISABLED" then
-        HideBuffFoodGlow()
-        UpdateElixirGlow(nil)
-        UpdateScrollGlow()
-        UpdateWeaponOilGlow()
-        UpdateMageScrollGlow()
-        -- Hide outright, like the other glows: at this event lockdown may not
-        -- be engaged yet, so a recompute could still show it for the fight.
+        -- Lockdown may not be engaged yet: inFight keeps every glow off for
+        -- the fight, whatever recomputes one before it is (#138).
+        inFight = true
         remindPending, remindUntil = false, 0
-        HideGlow(Apotheca.buttons["xpfood"])
-        for _, cfg in ipairs(COATING_BUTTON_CONFIG) do HideGlow(Apotheca.buttons[cfg.key]) end
+        Apotheca.UpdateReadyCheckGlows(nil)
 
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
         -- A weapon swap changes which hands take a poison or which stone
@@ -4450,8 +4445,14 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
 
     elseif event == "WEAPON_ENCHANT_CHANGED" then
-        -- A coating applied or run out (#24): the poison glows follow.
-        if playerReady and not InCombatLockdown() then UpdateCoatingGlow() end
+        -- A coating applied or run out (#24): every indicator that reads the
+        -- hands follows, poisons and stones, the oil and the wheel's imbue
+        -- (#138). No bag changes, so nothing else would.
+        if playerReady and GlowsAllowed() then
+            UpdateCoatingGlow()
+            UpdateWeaponOilGlow()
+            UpdateMageScrollGlow()
+        end
 
     elseif event == "UPDATE_BINDINGS" then
         Apotheca.RefreshHotkeys()
@@ -4512,6 +4513,10 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
 
     elseif event == "PLAYER_REGEN_ENABLED" then
+        -- A ready check still on: its indicators come back now (#138); the
+        -- update after combat recomputes them again with the new bags.
+        inFight = false
+        if playerReady and readyCheckActive then Apotheca.UpdateReadyCheckGlows(Apotheca._lastElixRes) end
         -- A drag combat interrupted first (#46), before an update can move
         -- or resize the frame.
         if dragStopPending then StopAnchorDrag(); UpdateAnchorState() end
