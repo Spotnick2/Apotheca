@@ -21,9 +21,9 @@ on:
         description: Existing tag to build and publish (e.g. v1.2.0)
         required: true
       publish:
-        description: Where to publish it
+        description: Where to publish it (none builds and checks the tag only)
         type: choice
-        options: [both, github, wago]
+        options: [both, github, wago, none]
         default: both
 
 permissions:
@@ -55,29 +55,25 @@ jobs:
           luac5.1 -p $files Tools/ApothecaProbe/ApothecaProbe.lua
 
       # ApothecaItems.lua is generated; it must match what the generator
-      # makes from the committed scan, or someone hand-edited it.
+      # makes from the committed scan, or someone hand-edited it. The scan and
+      # the expected items are the checked-out tree's (#137): a manual run
+      # checks out the requested tag, whose scan may be older than main's.
+      # Tools/check_item_data.sh holds them from v2.15.0 on; a tag from before
+      # it runs the generator command its own workflow ran, read from this
+      # tree's copy of this file.
       - name: Item data matches its generator
         run: |
-          # Items deliberately left out must be in the skipped report, not
-          # lost: Whipper Root Tuber and Full Moonshine (own cooldown),
-          # Restorative Bread (percentage), Scooby Snack (no Use text),
-          # Mana Ruby (off the potion buttons), Specklefin Feast (a feast), the
-          # Runecarving Test poison, Consecrated Sharpening Stone (undead only),
-          # Scroll of the Blade (a mage scroll for one quest object) and Scroll
-          # of Arcane Angling (no Use spell in the scan), and Elixir of Endless
-          # Intellect (a percentage, never a flat stat: 70959).
-          # And items the bar must offer are present: potions, healthstones,
-          # a ration, Holy Water, Dense Runecloth, Forest Mushroom Cap, and
-          # Mana Ruby and Mana Agate (Armor > Miscellaneous, #123) on their own
-          # mana gem button, Beer Basted Boar Ribs and Longjaw Mud Snapper
-          # (XP food; Longjaw's text embeds two spells', #123),
-          # Instant Poison, the stones (sharpening, weight, Elemental), and
-          # the mage scrolls on the wheel (#94): Imbue Chillknife, Minor
-          # Evocation, Familiar: Cat, Cryoblast.
-          python3 Tools/build_item_tables.py docs/forever-consumables-71309.tsv \
-            --expect-skipped 11951 1072 282018 8243 8008 5514 238641 202316 23122 217496 213549 289082 \
-            --expect-present 13446 13444 9421 19013 19060 227813 232433 4604 8008 5514 4592 2888 6947 7964 12643 18262 255663 275067 213564 277493 217495 > /dev/null
-          git diff --exit-code --ignore-cr-at-eol ApothecaItems.lua
+          if [ -f Tools/check_item_data.sh ]; then
+            bash Tools/check_item_data.sh
+          else
+            cmd=$(tr -d '\r' < .github/workflows/package-check.yml |
+              sed -n '/python3 Tools\/build_item_tables.py/,/> \/dev\/null/p')
+            test -n "$cmd" || { echo "no generator command in this tree's workflow"; exit 1; }
+            echo "This tree has no Tools/check_item_data.sh; its own workflow's command:"
+            echo "$cmd"
+            bash -euo pipefail -c "$cmd"
+            git diff --exit-code --ignore-cr-at-eol ApothecaItems.lua
+          fi
 
       # The tests' scaffolding (WowTestKit) at the commit tests/kit.pin names,
       # outside the checkout, checked to BE that commit. Its data for the
@@ -179,7 +175,7 @@ jobs:
     needs: check
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag') ||
-      (github.event_name == 'workflow_dispatch' && inputs.publish != 'wago')
+      (github.event_name == 'workflow_dispatch' && inputs.publish != 'wago' && inputs.publish != 'none')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -229,7 +225,7 @@ jobs:
     needs: check
     if: >-
       (github.event_name == 'push' && github.ref_type == 'tag') ||
-      (github.event_name == 'workflow_dispatch' && inputs.publish != 'github')
+      (github.event_name == 'workflow_dispatch' && inputs.publish != 'github' && inputs.publish != 'none')
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
