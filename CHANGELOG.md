@@ -18,6 +18,8 @@ All notable changes to this project will be documented in this file.
 - **An elixir that fits both slots moves to the free one.** A healer with Cleric's Elixir running and only Elixir of the Sages in the bags saw no elixir button at all. Sages is now offered on Elixir 2.
 - **Less work with Elixir / Flask buttons switched off.** With a flask running, every buff change made the bar rebuild itself for nothing.
 - **Ready-check highlights follow your weapon.** During a ready check, oiling your weapon (or the oil running out) now updates the Weapon Oil and Mage Scrolls highlights too, not only the poison and stone ones. Highlights also no longer stay lit into a fight that starts during the ready check, and come back after the fight if the ready check is still on.
+- **`/apo status` tells the truth about the Mage Scrolls wheel.** It said "no item in bags" for a wheel full of scrolls, because the wheel's button never holds an item itself. It now says how many scrolls are on the wheel and whether a release uses one, is held back by debug mode, or the wheel is empty or off.
+- **Less work on every bag change.** The bar rewrote every slot of the Mage Scrolls wheel on each update, for every class, even when nothing on it had changed. It now does so only when the scrolls on it change.
 
 ## v2.14.0 - 2026-12-06
 

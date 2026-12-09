@@ -581,47 +581,105 @@ end)
 -- enabled: the button is on the bar with something to offer (else the key
 -- does nothing). debug: slots carry no item (debug mode uses nothing).
 -- Out of combat only: the full update calls it, and returns in combat.
+-- A slot's look: icon, count, cooldown, greyed in debug mode. No secure
+-- change.
+local function PaintSlot(b, e, debug)
+    b.icon:SetTexture(e.tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+    b.icon:SetDesaturated(debug and true or false)
+    b.emptyBg:SetAlpha(0)
+    b.countText:SetText(e.count and e.count > 1 and e.count or "")
+    Apotheca.ApplyItemCooldown(b.cooldown, e.id)
+end
+
+-- What the secure side was last given (#142): the slot count, whether the
+-- key may open it, debug mode, and each slot's item in order with its
+-- imbue target. Every full bar update calls SetContents, for every class;
+-- when this is unchanged, only the look is repainted and no slot or header
+-- attribute, anchor or size is written again. nil until the first write.
+local appliedSig
+
+local function ContentsSignature(list, n, enabled, debug)
+    local bits = { n, enabled and n > 0 and "on" or "off", debug and "debug" or "use" }
+    for i = 1, n do
+        local e = list[i]
+        bits[#bits + 1] = e.id .. ((e.entry and e.entry.kind == "imbue") and "i" or "")
+    end
+    return table.concat(bits, ",")
+end
+
 function W.SetContents(list, enabled, debug)
     if InCombatLockdown() then return end
     local n = math.min(#list, W.SLOTS)
-    local pos, r = W.Layout(n)
-    layout = pos
-    for i, b in ipairs(slots) do
-        local e = i <= n and list[i] or nil
-        b.itemID = e and e.id or nil
-        b:SetAttribute("target-slot", nil)
-        if e and not debug then
-            b:SetAttribute("type", "item")
-            b:SetAttribute("item", "item:" .. e.id)
-            -- An imbue goes on the main hand, like the weapon oil (#24); the
-            -- client reads it only if the scroll asks for a target.
-            if e.entry and e.entry.kind == "imbue" then b:SetAttribute("target-slot", 16) end
-        else
-            b:SetAttribute("type", nil)
-            b:SetAttribute("item", nil)
+    local sig = ContentsSignature(list, n, enabled, debug)
+    if sig == appliedSig then
+        for i = 1, n do PaintSlot(slots[i], list[i], debug) end
+    else
+        appliedSig = sig
+        local pos, r = W.Layout(n)
+        layout = pos
+        for i, b in ipairs(slots) do
+            local e = i <= n and list[i] or nil
+            b.itemID = e and e.id or nil
+            b:SetAttribute("target-slot", nil)
+            if e and not debug then
+                b:SetAttribute("type", "item")
+                b:SetAttribute("item", "item:" .. e.id)
+                -- An imbue goes on the main hand, like the weapon oil (#24); the
+                -- client reads it only if the scroll asks for a target.
+                if e.entry and e.entry.kind == "imbue" then b:SetAttribute("target-slot", 16) end
+            else
+                b:SetAttribute("type", nil)
+                b:SetAttribute("item", nil)
+            end
+            if e then
+                b:ClearAllPoints()
+                b:SetPoint("CENTER", ring, "CENTER", pos[i][1], pos[i][2])
+                PaintSlot(b, e, debug)
+                b:Show()
+            else
+                b:Hide()
+            end
+            screen:SetAttribute("sx" .. i, pos[i] and pos[i][1] or nil)
+            screen:SetAttribute("sy" .. i, pos[i] and pos[i][2] or nil)
         end
-        if e then
-            b:ClearAllPoints()
-            b:SetPoint("CENTER", ring, "CENTER", pos[i][1], pos[i][2])
-            b.icon:SetTexture(e.tex or "Interface\\Icons\\INV_Misc_QuestionMark")
-            b.icon:SetDesaturated(debug and true or false)
-            b.emptyBg:SetAlpha(0)
-            b.countText:SetText(e.count and e.count > 1 and e.count or "")
-            Apotheca.ApplyItemCooldown(b.cooldown, e.id)
-            b:Show()
-        else
-            b:Hide()
-        end
-        screen:SetAttribute("sx" .. i, pos[i] and pos[i][1] or nil)
-        screen:SetAttribute("sy" .. i, pos[i] and pos[i][2] or nil)
+        screen:SetAttribute("count", n)
+        screen:SetAttribute("radius", r)
+        screen:SetAttribute("enabled", enabled and n > 0 and true or false)
+        art:SetSize(2 * r + W.SIZE + 20, 2 * r + W.SIZE + 20)
+        FitDisc(parts, 2 * r + W.SIZE + 20)
     end
-    screen:SetAttribute("count", n)
-    screen:SetAttribute("radius", r)
-    screen:SetAttribute("enabled", enabled and n > 0 and true or false)
-    art:SetSize(2 * r + W.SIZE + 20, 2 * r + W.SIZE + 20)
-    FitDisc(parts, 2 * r + W.SIZE + 20)
-    -- Nothing left to offer: close an open ring.
+    -- Nothing left to offer: close an open ring (its Escape binding goes
+    -- with it), whether or not this call changed anything.
     if n == 0 and ring:IsShown() then W.Close() end
+end
+
+-- For /apo status (#140): the wheel's button never holds an item (the
+-- release picks the scroll), so its state is read from the wheel itself.
+-- Returns what it holds and why a release would or wouldn't use a scroll.
+-- What is on the wheel is the header's count, what the secure side holds,
+-- not the button's list, which an inactive bar leaves in place and stops
+-- updating (Codex on #158): nothing is said about the bags then.
+-- `debug`: the profile's debug mode, which leaves every slot unarmed.
+-- `active`: the button is on an active bar (Apotheca._activeKeys).
+function W.Status(debug, active)
+    if not active then
+        return "none on the wheel", "|cffff6600wheel off: the bar is off or inactive, its key does nothing|r"
+    end
+    local shown = tonumber(screen:GetAttribute("count")) or 0
+    if shown == 0 then return "(empty)", "no mage scroll in bags" end
+    local what = shown == 1 and "1 scroll on the wheel" or (shown .. " scrolls on the wheel")
+    if not screen:GetAttribute("enabled") then
+        return what, "|cffff6600wheel off: its key doesn't open it|r"
+    end
+    local armed = 0
+    for i = 1, shown do
+        if slots[i]:GetAttribute("type") == "item" then armed = armed + 1 end
+    end
+    if armed == shown then return what, "|cff66ff66clickable: the release picks the scroll|r" end
+    if armed == 0 and debug then
+        return what, "|cffff6600debug mode — will not consume|r"
+    end
+    return what, "|cffff6600" .. armed .. " of " .. shown .. " slots armed|r"
 end
 
 -- Out of combat: close from Lua (the snippet does it in combat).
