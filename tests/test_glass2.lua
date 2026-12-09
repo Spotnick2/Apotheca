@@ -117,6 +117,17 @@ check(not matched, "size not matched")
 eq(layout.orientation, "VERTICAL", "the bar's direction")
 eq(layout.iconSize, 36, "own size")
 frameIs("two columns of the own size", grid(36, 3, 2, math.ceil(#shown / 2)))
+-- Down the columns (#144): the bar's order fills the first column first.
+do
+    local vrows = math.ceil(#shown / 2)
+    local function xy(k) local _, _, _, x, y = Apotheca.buttons[k]:GetPoint() return x, y end
+    local x0, y0 = xy(shown[1])
+    for i, k in ipairs(shown) do
+        local x, y = xy(k)
+        eq(x - x0, math.floor((i - 1) / vrows) * 39, "docked vertical: " .. k .. "'s column")
+        eq(y - y0, -((i - 1) % vrows) * 39, "docked vertical: " .. k .. "'s row")
+    end
+end
 check(noteSaying("Docked by Glass Action Bars: the bar's rows and direction.|r"), "note: rows only")
 check(sliderLabelled("Icon Size"):IsEnabled(), "the size is Apotheca's again")
 

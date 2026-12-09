@@ -2642,7 +2642,10 @@ end
 Apotheca.LayoutSignature = LayoutSignature
 
 -- Horizontal: buttons flow left→right, wrap into rows.
--- Vertical:   buttons flow top→bottom, wrap into columns.
+-- Vertical:   buttons flow top→bottom, wrap into columns (#144: they used
+--             to flow across the columns, so a vertical bar's first two
+--             buttons sat side by side). Each is the other transposed,
+--             the frame's size included.
 -- Lays out `buttons` (a list) in `frame` by `layout` (LayoutSettings): the
 -- frame takes the grid's size. Shared by the main bar and the profession
 -- bar (#42). Out of combat only: the buttons are secure.
@@ -2673,10 +2676,15 @@ function Apotheca.GridLayout(frame, buttons, layout)
     frame:SetWidth(frameW)
     frame:SetHeight(frameH)
 
+    local vertical = orientation == "VERTICAL"
     for i, btn in ipairs(buttons) do
         local idx  = i - 1
-        local col  = idx % cols
-        local row  = math.floor(idx / cols)
+        local col, row
+        if vertical then
+            col, row = math.floor(idx / rows), idx % rows
+        else
+            col, row = idx % cols, math.floor(idx / cols)
+        end
         local x    = inset + col * (btnSize + btnGap)
         local y    = -(inset + row * (btnSize + btnGap))
         btn:SetWidth(btnSize)

@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Read this after updating
+- **A vertical bar now fills each column from top to bottom.** With the bar (or the profession bar) set to Vertical and two or more columns, the buttons ran across the columns, so your first two buttons sat side by side. They now go down the first column, then the next, in your Button Order. If you arranged your order around the old layout, check it once. The bar's size is unchanged, and horizontal bars and single columns look the same as before.
+
 ### Fixed
 - **The bar offers what your character can use.** Carrying a stronger potion, food, drink, scroll, elixir or bandage than your level or First Aid allows (a Major Healing Potion at level 20, a Heavy Runecloth Bandage with First Aid 1) put that item on the button, and clicking it or its key did nothing. The button now offers the strongest one you can use, and switches to the stronger one when you level up or your First Aid goes up (after combat, if you're fighting). An item that's only waiting on a cooldown, or on Recently Bandaged, stays on its button as before.
 - **Switching profiles waits until you're out of combat.** Ticking "Use character-specific profile" during a fight switched the settings, but the buttons can't change in combat. A profile with debug mode on said your potion wouldn't be used while clicking it still drank it, and a profile with the bar turned off left its keys working. The switch is now refused in combat, like the debug mode switch: Apotheca says so in chat and the box goes back. Tick it again after the fight.
