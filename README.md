@@ -37,7 +37,7 @@ Get it from [CurseForge](https://www.curseforge.com/wow/addons/apotheca), [Wago]
 
 Every button offers only what your character can use: an item above your level, or a bandage above your First Aid, is passed over for the strongest one you can use, and the button moves up when you level or train.
 
-Every value comes from the WoW: Forever client itself, not from a Vanilla database, because Forever changed many of them. For example, Nightfin Soup now gives spell damage, and a plain healthstone restores what an Improved one did in Vanilla. The items are re-scanned when Blizzard changes them: the current data is from client build 1.60.1.71542 with the hotfixes of December 21 and 22, 2026, where healthstones, battleground rations and drinks such as Stratholme Holy Water restore 25% more.
+Every value comes from the WoW: Forever client itself, not from a Vanilla database, because Forever changed many of them. For example, Nightfin Soup now gives spell damage, and a plain Major Healthstone restores 1,800 health, more than an Improved one did in Vanilla. The items are re-scanned when Blizzard changes them: this release is from client build 1.60.1.71542 with the hotfixes of December 21 and 22, 2026, where healthstones, battleground rations and drinks such as Stratholme Holy Water restore 25% more.
 
 Battleground-only items (PvP draughts, Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands rations and bandages) are offered only inside their battleground. Darkspear Islands is new in Forever, and its items are recognised on English clients only for now.
 
