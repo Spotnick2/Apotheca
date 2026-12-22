@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Changed: the item data is from client build 71542
+- **Blizzard's new values for healthstones and special food and drink.** Healthstones, the enriched, iron and field battleground rations, Enriched Manna Biscuit, Alterac Manna Biscuit, Essence Mango, Stratholme Holy Water and the account-bound Morning Glory Dew restore 25% more. Tessa's Tonic and Razorlash Root restore 25% more health, and the same mana. This includes the hotfixes of December 21 and 22.
+- **The bar picks some of them where it didn't before.** Food and Drink keep your conjured item unless a bought one restores 1.5 times as much, and more of them now do: Stratholme Holy Water over Conjured Crystal Water, the enriched rations and biscuits over Conjured Sparkling Water and Conjured Sourdough. Tessa's Tonic now comes before Greater Healing Potion.
+- The Healthstone button's tooltip shows the new amounts.
+
+### Correction
+- The notes for v2.13.0 and the release before it said Blizzard took the 5% kill-XP bonus away from 13 Vanilla recipes and then gave it back. That was most likely a mistake in Apotheca's own item scan, not a change in the game. The scan now checks for it.
+
 ## v2.15.0 - 2026-12-09
 
 ### Read this after updating

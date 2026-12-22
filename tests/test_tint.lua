@@ -122,17 +122,17 @@ check(bandage and near(drawn(bandage), grey), "at full health the bandage icon i
 -- After a right-click alternate swap, the tint follows the item SHOWN.
 -- Primary: Sunrise Omelette (2451 health, health only, plain food on 70009;
 -- Filet o' Flank became Well Fed food, and feasts are not food); the
--- biscuit (2065 + mana) is only the alternate, so the swap is what changes
+-- root (750 + mana, below the omelette) is only the alternate, so the swap is what changes
 -- the icon.
-WoW.AddItem(0, 3, 13724, 5, "Enriched Manna Biscuit")
+WoW.AddItem(0, 3, 17747, 5, "Razorlash Root")
 WoW.AddItem(0, 5, 238639, 5, "Sunrise Omelette")
 WoW.power = 400
 Apotheca.UpdateAllButtons()
 eq(food.itemID, 238639, "the primary food is the health-only Sunrise Omelette")
 check(near(drawn(food), grey), "which is greyed at full health")
-StaticPopupDialogs["APOTHECA_ALT_ASK"].OnAccept({ data = { btnKey = "food", altItemID = 13724 } })
+StaticPopupDialogs["APOTHECA_ALT_ASK"].OnAccept({ data = { btnKey = "food", altItemID = 17747 } })
 WoW.fire("UNIT_HEALTH", "player")
-check(near(drawn(food), 1), "the alt-swapped biscuit (restores both) is not greyed at full health")
+check(near(drawn(food), 1), "the alt-swapped root (restores both) is not greyed at full health")
 
 -- The unguarded body is not public.
 eq(Apotheca._UpdateAllButtons, nil, "the secure-writing body has no public entry point")
