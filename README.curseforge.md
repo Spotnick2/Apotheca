@@ -8,20 +8,18 @@
 puts the best potion, food, drink, buff food, flask, elixir, scroll, weapon oil, healthstone and
 bandage you carry on one bar, ready to click. When your bags change, the bar changes with them.
 
-## What's new in 2.15.0
+## What's new in 2.15.1
 
-- **Only what you can use.** A potion, food, scroll, elixir or bandage above your level or First
-  Aid no longer takes its button: you get the strongest one you can use, and the button moves up
-  as you level.
-- **A vertical bar fills each column from top to bottom.** With two or more columns, check your
-  Button Order once.
-- **Fixes for combat:** the Bandage key works again when Recently Bandaged ends mid-fight, and a
-  potion you use up in combat greys out once the game shows it's gone. Profiles can now be
-  switched out of combat only: during a fight the switch is refused, so try again after it.
-- **Elixirs:** a Scroll of Agility no longer hides Elixir of Agility, and an elixir that fits both
-  slots moves to the free one.
-- **Ready-check highlights** follow your weapon oil and imbue, and go out when a fight starts.
-- **`/apo status`** now says how many scrolls are on the Mage Scrolls wheel.
+- **Blizzard's new values, the December 21 and 22 hotfixes included.** Healthstones, battleground
+  rations, the manna biscuits, Essence Mango and Stratholme Holy Water restore 25% more, and
+  Apotheca ranks them by the new amounts.
+- **Some bought food and drink now win over conjured ones**, like Stratholme Holy Water over
+  Conjured Crystal Water. An option keeps your free conjured one on the bar beside it.
+- **Tessa's Tonic** now comes before Greater Healing Potion.
+
+**New in 2.15.0:** each button offers only what your level and First Aid let you use, a vertical
+bar fills each column from top to bottom, and the Bandage key works again when Recently Bandaged
+ends mid-fight.
 
 ## Always the best you carry
 
