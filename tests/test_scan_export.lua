@@ -21,6 +21,7 @@ local function writeSV(scan)
         f:write("  spellPass = { build = ", string.format("%q", scan.pass.build), ", done = ",
                 tostring(scan.pass.done))
         if scan.pass.done then f:write(", items = 1, still = 0") end
+        if scan.pass.settled ~= nil then f:write(", settled = ", tostring(scan.pass.settled)) end
         f:write(" },\n")
     end
     f:write("} }\n")
@@ -84,8 +85,19 @@ eq(code, 2, "a pass from another build: exit 2")
 eq(header(lines[1]), "INCOMPLETE", "a pass from another build is INCOMPLETE")
 check(lines[1]:find("from build 71037", 1, true), "and names it: " .. lines[1])
 
--- The whole data set: the pass finished on the scan's build.
-writeSV({ build = "71309", pass = { build = "71309", done = true } })
+-- A finished pass whose texts never settled, or from a probe before #162.
+for _, settled in ipairs({ "none", "false" }) do
+    local pass = { build = "71309", done = true }
+    if settled == "false" then pass.settled = false end
+    writeSV({ build = "71309", pass = pass })
+    code, lines = export()
+    eq(code, 2, "a pass that did not settle (" .. settled .. "): exit 2")
+    eq(header(lines[1]), "INCOMPLETE", "is INCOMPLETE")
+    check(lines[1]:find("stopped changing", 1, true), "and says why: " .. lines[1])
+end
+
+-- The whole data set: the pass finished on the scan's build, and settled.
+writeSV({ build = "71309", pass = { build = "71309", done = true, settled = true } })
 code, lines = export()
 eq(code, nil, "a finished pass on the same build: exit 0")
 state, build = header(lines[1])

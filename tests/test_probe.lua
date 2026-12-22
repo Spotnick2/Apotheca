@@ -102,6 +102,37 @@ fp("scan2")
 for _ = 1, 200 do WoW.step(1) end
 eq(scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "scan2 replaces a partial Use line with the whole one")
 
+-- A gap at the END looks complete (#162): the settle rounds read every item
+-- again until nothing changes, and a shorter text never replaces a longer one.
+local realTip = C_TooltipInfo.GetItemByID
+local reads, LATE = 0, "Use: Restores 61 health over 18 sec. Additionally, experience gained from kills is increased by 5%."
+C_TooltipInfo.GetItemByID = function(id)
+    if id ~= 13444 then return realTip(id) end
+    reads = reads + 1
+    return { lines = { { leftText = "Major Mana Potion" },
+        { leftText = (reads >= 3 and reads ~= 4) and LATE or "Use: Restores 61 health over 18 sec. " } } }
+end
+scan.items[13444].t, scan.items[13444].d = { "Major Mana Potion", "Use: Restores 61 health over 18 sec. " }, nil
+fp("scan2")
+for _ = 1, 200 do WoW.step(1) end
+C_TooltipInfo.GetItemByID = realTip
+eq(scan.items[13444].t[2], LATE, "a line whose end loads late is completed, and a later gapped read doesn't undo it")
+eq(reads, 6, "the rounds stop after three in a row that change nothing")
+eq(scan.spellPass.settled, true, "and the pass says it settled")
+eq(scan.spellPass.reread, 1, "with the texts it completed")
+
+-- A text that never stops changing: the rounds give up, and say so.
+C_TooltipInfo.GetItemByID = function(id)
+    if id ~= 13444 then return realTip(id) end
+    reads = reads + 1
+    return { lines = { { leftText = "Major Mana Potion" }, { leftText = LATE .. ("."):rep(reads) } } }
+end
+fp("scan2")
+for _ = 1, 300 do WoW.step(1) end
+C_TooltipInfo.GetItemByID = realTip
+eq(scan.spellPass.done and scan.spellPass.settled, false, "a text that keeps changing is not settled")
+eq(H.probeMatching("STILL CHANGING"), 1, "and the console says to run it again")
+
 -- Saved data loads back since 70009, so a saved scan may be an older
 -- build's: scan2 must not add this build's text to it (/code-review of #17).
 scan.build = "69977"

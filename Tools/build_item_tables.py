@@ -526,6 +526,23 @@ MEASURED_XP_AURAS = [1248422]   # Beer Basted Boar Ribs, eaten on 70009
 FOREVER_SPELLS_FROM = 1000000
 
 
+def check_xp_lines(rows):
+    """Items sharing an item spell share its text, so the XP line is on all
+    of them or none. Some with and some without is a scan that read them
+    before the line's own spell had loaded (#162: 8 foods on 71542, and 13
+    on 70959, whose committed scan is accepted as it is)."""
+    by_spell = {}
+    for r in rows:
+        if r['spell'] and kind(r) == 'food':
+            by_spell.setdefault(r['spell'], []).append(r)
+    bad = [(r['id'], r['name']) for group in by_spell.values()
+           if any(XP_LINE in r['use'] for r in group)
+           for r in group if XP_LINE not in r['use']]
+    if bad:
+        sys.exit('the XP line is missing from food whose spell has it (read before it loaded): '
+                 'run /fp apo scan2 again: %s' % sorted(bad))
+
+
 def xp_food(rows):
     """Every XP food and drink: (id, name, level, stat or None, value, kind
     of Well Fed as the aura names it). Highest level first."""
@@ -1084,6 +1101,8 @@ if __name__ == '__main__':
     rows = [r for r in rows if r['cls'] == 0]
     out, skipped = build(rows, misc)
     wellfed = load_wellfed(wellfed_src)
+    if build_id != '70959':
+        check_xp_lines(rows)
     out['XP_FOOD'] = xp_food(rows)
     out['POISONS'], out['POISON_LABELS'], poison_skipped = poisons(rows)
     skipped.extend(poison_skipped)
