@@ -227,6 +227,36 @@ eq(rec.at, 7, "every scan ran and was waited for, up to the /reload step")
 eq(rec.results[2].check, "PASS", "the item scan finished")
 eq(rec.results[4].check, "PASS", "the spell scan finished")
 eq(rec.results[6].check, "PASS", "the Well Fed scan finished, complete")
+
+-- Texts that never settle: the procedure stays on the spell step instead of
+-- passing it and going on to the Well Fed scan (Codex review of #163), and
+-- goes on once a scan2 settles.
+do
+    local tip, n = C_TooltipInfo.GetItemByID, 0
+    C_TooltipInfo.GetItemByID = function(id)
+        n = n + 1
+        return { lines = { { leftText = "X" }, { leftText = "Use: Restores 61 health." .. ("."):rep(n) } } }
+    end
+    SlashCmdList.FOREVERPROBE("steps apo scan")
+    Steps.Run()
+    for _ = 1, 1500 do
+        WoW.step(1)
+        if (H.probe.scans.status.spells or ""):find("^error") then break end
+    end
+    C_TooltipInfo.GetItemByID = tip
+    check((H.probe.scans.status.spells or ""):find("still changing", 1, true), "unsettled texts are an error, not done")
+    for _ = 1, 5 do WoW.step(1) end
+    eq(record("scan").at, 4, "the procedure stays on the spell step")
+    check(H.probe.scans.running == nil, "and the Well Fed scan has not started")
+    fp("scan2")
+    for _ = 1, 4000 do
+        WoW.step(1)
+        if record("scan").at >= 7 then break end
+    end
+    eq(record("scan").at, 7, "a scan2 that settles lets it go on")
+    eq(record("scan").results[4].check, "PASS", "with the spell step passed")
+end
+
 -- The reload: a new run at login completes the step.
 FP.db.baseline.loadCount = FP.db.baseline.loadCount + 1
 FP.run = FP.db.baseline.loadCount

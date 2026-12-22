@@ -122,6 +122,18 @@ code, out, lua = run(COMPLETE + gapped, WELLFED)
 check(code != 0 and 'Crocolisk Gumbo' in out and lua is None,
       'a food without the XP line its spell gives others is refused: ' + out[-200:])
 
+# The same when no other item has the spell: Spiced Wolf Meat alone uses
+# 1248378, so there is no copy to compare it with (Codex review of #163).
+gapped = '\n'.join(l.replace(XP, ' ') if l.split('\t')[4:5] == ['1248378'] else l for l in SCAN.split('\n'))
+check(gapped != SCAN, 'the committed scan has the XP line on Spiced Wolf Meat')
+code, out, lua = run(COMPLETE + gapped, WELLFED)
+check(code != 0 and 'Spiced Wolf Meat' in out and lua is None,
+      'an XP line missing from every item of a spell is refused: ' + out[-200:])
+# An XP food whose spell the list lacks: the list is out of date.
+code, out, lua = run(COMPLETE + SCAN.replace('\t1248378\t', '\t1999999\t'), WELLFED)
+check(code != 0 and 'XP_ITEM_SPELLS lacks' in out and lua is None,
+      'an XP food with an unknown spell is refused: ' + out[-200:])
+
 # A file name that requests no build.
 d = tempfile.mkdtemp(prefix='apo_inputs_')
 try:

@@ -206,11 +206,13 @@ local function RunScanFrames(body)
     local name = scans.running
     NS._test.scanFrame = f            -- a test stops it as a /reload would
     f:SetScript("OnUpdate", function(self)
-        local ok, finished = pcall(body)
+        -- body's second value: it finished, but its result can't be used.
+        local ok, finished, failure = pcall(body)
         if not ok or finished then
             self:SetScript("OnUpdate", nil)
             scans.running = nil
-            scans.status[name] = ok and "done" or ("error: " .. Probe.Show(finished, true))
+            scans.status[name] = not ok and ("error: " .. Probe.Show(finished, true))
+                or failure and ("error: " .. failure) or "done"
             if not ok then say("scan stopped by an error: " .. Probe.Show(finished, true)) end
         end
     end)
@@ -432,8 +434,9 @@ local function RunSpellScan()
             ScanDone("spells", "spell scan done: " .. count .. " items, " .. still
                   .. " still without text; " .. settle.reread .. " texts completed in "
                   .. settle.round .. " more rounds" .. (settled and "" or ", STILL CHANGING: run /fp apo scan2 again")
-                  .. ". /reload to write the file.")
-            return true
+                  .. (settled and ". /reload to write the file." or ""))
+            -- An error status keeps the guided scan on this step (#163).
+            return true, not settled and "the texts were still changing" or nil
         end
         scans.progress = "spell text " .. (q.head - 1) .. " of " .. #q.ids
         local done = Drain(q, function(id, try)
