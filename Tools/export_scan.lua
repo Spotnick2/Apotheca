@@ -9,7 +9,8 @@
 -- scan's build, and the spell-text pass's state. COMPLETE needs that pass
 -- (/fp apo scan2) to have finished on this scan's build: a first pass alone,
 -- or one a /reload cut short, has items with no Use text that the generator
--- would leave out without a word. An INCOMPLETE scan is still written, so
+-- would leave out without a word. It also needs the pass to have read every
+-- item again until nothing changed (`settled`, #162). An INCOMPLETE scan is still written, so
 -- it can be read, but the exit status is 2 and the generator refuses it.
 --
 -- Columns: id, subClassID, subType, name, spellID, spellName, tooltip lines
@@ -32,6 +33,9 @@ elseif tostring(pass.build) ~= tostring(scan.build) then
     why = "the spell-text pass is from build " .. tostring(pass.build) .. ": run /fp apo scan2 again"
 elseif pass.done ~= true then
     why = "the spell-text pass did not finish (a /reload during /fp apo scan2): run it again"
+elseif pass.settled ~= true then
+    -- #162: a text read before a spell it embeds had loaded has a silent gap.
+    why = "the texts were not read again until they stopped changing: run /fp apo scan2 with the current probe"
 end
 local header
 if why then

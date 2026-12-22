@@ -53,7 +53,9 @@ local function find(list, id)
 end
 eq(find(D.DRINK_ITEMS, 231778).conjured, true,
     "Mountain Spring Water is conjured: from the 'Conjured Item' tooltip line, not the name")
-eq(D.HEALTHSTONE_ITEMS[1].healValue, 1440, "Major Healthstone restores 1440 on Forever")
+eq(D.HEALTHSTONE_ITEMS[1].healValue, 1800, "Major Healthstone restores 1800 on Forever (1440 through 71309)")
+eq((Apotheca.FindBestDrink({ [8079] = 5, [227813] = 5 })), 227813,
+    "Stratholme Holy Water (7955) passes the conjured threshold over Crystal Water (5048) (#162)")
 eq(#D.CONJURED_ITEMS, 0, "nothing collapses Food and Drink into one button")
 
 eq(find(D.FOOD_ITEMS, 13724) and find(D.FOOD_ITEMS, 13724).restoresMana, true,

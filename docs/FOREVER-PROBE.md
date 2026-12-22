@@ -337,6 +337,17 @@ Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: n
   - **The clam foods became XP food**: Boiled Clams, Clam Chowder, Goblin Deviled Clams, Undermine Clam Chowder and Clam Linguine now give Well Fed Stamina and the 5% kill-XP bonus. They move from Food (and Buff Food) to XP Food.
   - **The five Forever fruits (249791 to 249795) are no longer carried.** At 71309 the client's ItemSparse has no row for them (wago.tools), only the bare Item rows: their data is withheld. Their 69977 values predate the food buff, so they are left out instead of carried a fifth time.
 
+## Item data from build 1.60.1.71542 and the Dec 21-22 hotfixes, 2026-12-22 (#162)
+
+Same Interface, so a data re-scan only. The tooltips show the server's hotfixed values, and match the client's `SpellEffect` with its hotfixes applied (`forever-spelleffect-1.60.1.71542-hotfix-115255.csv`).
+
+- **A gap at the end of a text looks complete.** The first 71542 scan said COMPLETE, but eight XP foods (Crocolisk Gumbo, Crocolisk Steak, Murloc Fin Soup, Curiously Tasty Omelet, Gooey Spider Cake, Big Bear Steak, Hot Lion Chops, Soothing Turtle Bisque) had no kill-XP line: the line is `$@spelldesc1243969` at the end of their spell's text, and they were read before it loaded. Other foods with the same item spell had it, and the `Spell` rows are unchanged since 71139. scan2 now reads every item again until three rounds in a row change nothing (`spellPass.settled`), the export is INCOMPLETE without that, and the generator refuses food that lacks the XP line when its item spell embeds it in the `Spell` table (`XP_ITEM_SPELLS`, 61 spells, the same on 71139, 71309 and 71542).
+- **Correction to 70959 and 71037 above:** the 13 recipes that "lost" and "regained" the kill-XP bonus were most likely this same gap. In the 70959 scan, each of those recipes shares its item spell with another food that kept the line.
+- **Consumable scan** (`docs/forever-consumables-71542.tsv`, complete, settled): 2504 items, the same IDs as 71309. Catalog: `C:/Projects/WoW/References/Forever/consumables/forever-consumables-1.60.1.71542.md`. **Well Fed scan** (`docs/forever-wellfed-71542.tsv`): complete, the same 30 Well Fed spells as 71309.
+  - **+25%:** every healthstone (Major 1440 to 1800); the enriched (2584 health, 5301 mana), iron and field rations; Enriched and Alterac Manna Biscuit; Essence Mango; Drinkable Stratholme Holy Water (7955); Morning Glory Dew 287964 (3525, as 8766 already was). Health only: Tessa's Tonic (1000) and Razorlash Root (750), whose tooltips now give health and mana separately.
+  - Left out of the bar, but also changed: both Dreamless Sleep potions, Lily Root, Whipper Root Tuber, Night Dragon's Breath and Tea with Sugar restore 25% more health.
+  - Most elixirs last 1 hour (30 min before). Apotheca uses no duration.
+
 ## Recently Bandaged in combat (#134), 2026-12-08, build 71309
 
 `/fp steps apo bandage` (run #992), Linen Bandage (1251, spell 746), against a training dummy. Every check passed:
@@ -347,7 +358,7 @@ Same Interface (16001), so per the root CLAUDE.md this is a data re-scan only: n
 
 ## Still to measure
 
-- **The aura of a former-and-again XP food (70959, 71037).** Eat Crocolisk Gumbo (or any of the 13 above), then `/fp apo probe` out of combat: the `player auras` line shows the Well Fed ID. It should be one of `XP_WELL_FED_SPELLS`. If it isn't, the XP Food reminder keeps asking after eating one.
+- **The aura of one of the 13 recipes listed under 70959** (they most likely never lost the bonus, #162). Eat Crocolisk Gumbo (or any of the 13 above), then `/fp apo probe` out of combat: the `player auras` line shows the Well Fed ID. It should be one of `XP_WELL_FED_SPELLS`. If it isn't, the XP Food reminder keeps asking after eating one.
 
 - **Professions (#42), still open:** the profession keys with `ActionButtonUseKeyDown` 0 (only 1 was measured; mouse clicks are measured on both). Characters with Mining, Herbalism, Alchemy, Blacksmithing, Engineering, Leatherworking at a higher rank, and a level-16 rogue (Pick Lock): `/fp apo prof <label>` and `/fp apo proftest`.
 

@@ -102,6 +102,37 @@ fp("scan2")
 for _ = 1, 200 do WoW.step(1) end
 eq(scan.items[13444].t[2], "Use: Restores 61 health over 18 sec.", "scan2 replaces a partial Use line with the whole one")
 
+-- A gap at the END looks complete (#162): the settle rounds read every item
+-- again until nothing changes, and a shorter text never replaces a longer one.
+local realTip = C_TooltipInfo.GetItemByID
+local reads, LATE = 0, "Use: Restores 61 health over 18 sec. Additionally, experience gained from kills is increased by 5%."
+C_TooltipInfo.GetItemByID = function(id)
+    if id ~= 13444 then return realTip(id) end
+    reads = reads + 1
+    return { lines = { { leftText = "Major Mana Potion" },
+        { leftText = (reads >= 3 and reads ~= 4) and LATE or "Use: Restores 61 health over 18 sec. " } } }
+end
+scan.items[13444].t, scan.items[13444].d = { "Major Mana Potion", "Use: Restores 61 health over 18 sec. " }, nil
+fp("scan2")
+for _ = 1, 200 do WoW.step(1) end
+C_TooltipInfo.GetItemByID = realTip
+eq(scan.items[13444].t[2], LATE, "a line whose end loads late is completed, and a later gapped read doesn't undo it")
+eq(reads, 6, "the rounds stop after three in a row that change nothing")
+eq(scan.spellPass.settled, true, "and the pass says it settled")
+eq(scan.spellPass.reread, 1, "with the texts it completed")
+
+-- A text that never stops changing: the rounds give up, and say so.
+C_TooltipInfo.GetItemByID = function(id)
+    if id ~= 13444 then return realTip(id) end
+    reads = reads + 1
+    return { lines = { { leftText = "Major Mana Potion" }, { leftText = LATE .. ("."):rep(reads) } } }
+end
+fp("scan2")
+for _ = 1, 300 do WoW.step(1) end
+C_TooltipInfo.GetItemByID = realTip
+eq(scan.spellPass.done and scan.spellPass.settled, false, "a text that keeps changing is not settled")
+eq(H.probeMatching("STILL CHANGING"), 1, "and the console says to run it again")
+
 -- Saved data loads back since 70009, so a saved scan may be an older
 -- build's: scan2 must not add this build's text to it (/code-review of #17).
 scan.build = "69977"
@@ -196,6 +227,36 @@ eq(rec.at, 7, "every scan ran and was waited for, up to the /reload step")
 eq(rec.results[2].check, "PASS", "the item scan finished")
 eq(rec.results[4].check, "PASS", "the spell scan finished")
 eq(rec.results[6].check, "PASS", "the Well Fed scan finished, complete")
+
+-- Texts that never settle: the procedure stays on the spell step instead of
+-- passing it and going on to the Well Fed scan (Codex review of #163), and
+-- goes on once a scan2 settles.
+do
+    local tip, n = C_TooltipInfo.GetItemByID, 0
+    C_TooltipInfo.GetItemByID = function(id)
+        n = n + 1
+        return { lines = { { leftText = "X" }, { leftText = "Use: Restores 61 health." .. ("."):rep(n) } } }
+    end
+    SlashCmdList.FOREVERPROBE("steps apo scan")
+    Steps.Run()
+    for _ = 1, 1500 do
+        WoW.step(1)
+        if (H.probe.scans.status.spells or ""):find("^error") then break end
+    end
+    C_TooltipInfo.GetItemByID = tip
+    check((H.probe.scans.status.spells or ""):find("still changing", 1, true), "unsettled texts are an error, not done")
+    for _ = 1, 5 do WoW.step(1) end
+    eq(record("scan").at, 4, "the procedure stays on the spell step")
+    check(H.probe.scans.running == nil, "and the Well Fed scan has not started")
+    fp("scan2")
+    for _ = 1, 4000 do
+        WoW.step(1)
+        if record("scan").at >= 7 then break end
+    end
+    eq(record("scan").at, 7, "a scan2 that settles lets it go on")
+    eq(record("scan").results[4].check, "PASS", "with the spell step passed")
+end
+
 -- The reload: a new run at login completes the step.
 FP.db.baseline.loadCount = FP.db.baseline.loadCount + 1
 FP.run = FP.db.baseline.loadCount

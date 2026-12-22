@@ -206,11 +206,13 @@ local function RunScanFrames(body)
     local name = scans.running
     NS._test.scanFrame = f            -- a test stops it as a /reload would
     f:SetScript("OnUpdate", function(self)
-        local ok, finished = pcall(body)
+        -- body's second value: it finished, but its result can't be used.
+        local ok, finished, failure = pcall(body)
         if not ok or finished then
             self:SetScript("OnUpdate", nil)
             scans.running = nil
-            scans.status[name] = ok and "done" or ("error: " .. Probe.Show(finished, true))
+            scans.status[name] = not ok and ("error: " .. Probe.Show(finished, true))
+                or failure and ("error: " .. failure) or "done"
             if not ok then say("scan stopped by an error: " .. Probe.Show(finished, true)) end
         end
     end)
@@ -320,7 +322,8 @@ end
 -- back "Use:  If you spend at least 10 sec eating..." with neither its
 -- restore (spell 435's text) nor its XP line, so it fell off XP Food (#123).
 -- A text that starts with the gap is not complete; one that ends with it
--- can't be told apart, so only the start is checked.
+-- can't be told apart, so only the start is checked here, and the settle
+-- rounds below catch the rest (#162).
 local function Complete(text)
     return text ~= nil and text ~= "" and not text:find("^%s")
 end
@@ -333,6 +336,35 @@ local function HasFullUseLine(lines)
     return false
 end
 NS._test.HasFullUseLine = HasFullUseLine
+
+-- The settle rounds (#162). A gap anywhere but the start looks complete: on
+-- 71542 eight XP foods (Crocolisk Gumbo...) were read before their last
+-- embedded spell, the XP line's, had loaded, and fell off XP Food, as 13 had
+-- on 70959. So once the spell text is in, every item is read again, a round
+-- every SETTLE_DELAY, until SETTLE_STABLE rounds in a row change nothing.
+-- A shorter text never replaces a longer one: it is the one with a gap.
+local SETTLE_DELAY, SETTLE_STABLE, SETTLE_MAX = 3, 3, 20
+
+local function TextLength(lines)
+    local n = 0
+    for _, l in ipairs(lines or {}) do n = n + #l end
+    return n
+end
+
+-- Reads one item again into e; true when its text changed.
+local function Reread(id, e)
+    local changed = false
+    local lines = TooltipLines(id)
+    if lines and TextLength(lines) >= TextLength(e.t)
+       and table.concat(lines, "\n") ~= table.concat(e.t or {}, "\n") then
+        e.t, changed = lines, true
+    end
+    if e.d and e.sp then
+        local ok, desc = pcall(C_Spell.GetSpellDescription, e.sp)
+        if ok and desc and #desc >= #e.d and desc ~= e.d then e.d, changed = desc, true end
+    end
+    return changed
+end
 
 local function RunSpellScan()
     if scans.running then say("scan already running") return false end
@@ -366,8 +398,46 @@ local function RunSpellScan()
     local count = #ids
     say(count .. " items need their spell text; loading...")
 
+    local all = {}
+    for id in pairs(scan.items) do all[#all + 1] = id end
+    local settle = { round = 0, stable = 0, reread = 0, due = 0 }
+
     local q = NewQueue(ids)
+    local loaded = false
+    -- One frame of the settle rounds; true when they are over.
+    local function Settle()
+        if not settle.q then
+            if GetTime() < settle.due then return false end
+            settle.q, settle.round, settle.changed = NewQueue(all), settle.round + 1, 0
+        end
+        scans.progress = "reading again, round " .. settle.round .. ": " .. (settle.q.head - 1) .. " of " .. #all
+        if not Drain(settle.q, function(id)
+            if Reread(id, scan.items[id]) then settle.changed = settle.changed + 1 end
+            return true
+        end) then return false end
+        settle.q, settle.due = nil, GetTime() + SETTLE_DELAY
+        settle.reread = settle.reread + settle.changed
+        settle.stable = settle.changed == 0 and settle.stable + 1 or 0
+        return settle.stable >= SETTLE_STABLE or settle.round >= SETTLE_MAX
+    end
     RunScanFrames(function()
+        if loaded then
+            if not Settle() then return false end
+            local still = 0
+            for id in pairs(q.tries) do
+                local e = scan.items[id]
+                if not Complete(e.d) and not HasFullUseLine(e.t) then still = still + 1 end
+            end
+            local settled = settle.stable >= SETTLE_STABLE
+            scan.spellPass = { build = build, done = true, items = count, still = still,
+                               settled = settled, rounds = settle.round, reread = settle.reread }
+            ScanDone("spells", "spell scan done: " .. count .. " items, " .. still
+                  .. " still without text; " .. settle.reread .. " texts completed in "
+                  .. settle.round .. " more rounds" .. (settled and "" or ", STILL CHANGING: run /fp apo scan2 again")
+                  .. (settled and ". /reload to write the file." or ""))
+            -- An error status keeps the guided scan on this step (#163).
+            return true, not settled and "the texts were still changing" or nil
+        end
         scans.progress = "spell text " .. (q.head - 1) .. " of " .. #q.ids
         local done = Drain(q, function(id, try)
             local e = scan.items[id]
@@ -385,16 +455,11 @@ local function RunSpellScan()
             if HasFullUseLine(lines) or (HasUseLine(lines) and not HasUseLine(e.t)) then e.t = lines end
             return true
         end)
-        if not done then return false end
-        local still = 0
-        for id in pairs(q.tries) do
-            local e = scan.items[id]
-            if not Complete(e.d) and not HasFullUseLine(e.t) then still = still + 1 end
+        if done then
+            loaded = true
+            say("spell text loaded; reading every item again until nothing changes...")
         end
-        scan.spellPass = { build = build, done = true, items = count, still = still }
-        ScanDone("spells", "spell scan done: " .. count .. " items, " .. still
-              .. " still without text. /reload to write the file.")
-        return true
+        return false
     end)
     return true
 end

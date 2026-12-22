@@ -526,6 +526,39 @@ MEASURED_XP_AURAS = [1248422]   # Beer Basted Boar Ribs, eaten on 70009
 FOREVER_SPELLS_FROM = 1000000
 
 
+# The item spells whose text embeds the XP line ($@spelldesc1243969) in the
+# client's Spell table: the same 61 on 71139, 71309 and 71542 (wago.py get
+# Spell). Every food with one must have the line, so a line that never loaded
+# is caught even when a single item has that spell (Spiced Wolf Meat).
+XP_ITEM_SPELLS = {
+    1244245, 1248377, 1248378, 1248379, 1248380, 1248381, 1248382, 1248383,
+    1248384, 1248386, 1248387, 1248388, 1248389, 1248390, 1248391, 1248392,
+    1248393, 1248394, 1248395, 1248396, 1248397, 1248398, 1248399, 1248400,
+    1248401, 1248687, 1249500, 1249501, 1249502, 1249503, 1249504, 1249505,
+    1249506, 1249507, 1249508, 1249509, 1249510, 1249511, 1249512, 1249513,
+    1249514, 1249515, 1249516, 1249517, 1249522, 1249906, 1249914, 1249915,
+    1249916, 1249917, 1249918, 1249919, 1249920, 1249921, 1249922, 1249923,
+    1249924, 1249925, 1294006, 1302066, 1319311,
+}
+
+
+def check_xp_lines(rows):
+    """Refuse a scan whose XP lines don't match the Spell table (#162). A food
+    read before the line's own spell had loaded lacks it without a sign: 8
+    foods on 71542, and 13 on 70959, whose committed scan is accepted as it
+    is. The other way round, a spell the list lacks means the list is old."""
+    bad = [(r['id'], r['name']) for r in rows
+           if r['spell'] in XP_ITEM_SPELLS and XP_LINE not in r['use']]
+    if bad:
+        sys.exit('the XP line is missing from food whose spell has it (read before it loaded): run '
+                 '/fp apo scan2 again, or update XP_ITEM_SPELLS if the Spell table changed: %s' % sorted(bad))
+    new = [(r['id'], r['name'], r['spell']) for r in rows
+           if XP_LINE in r['use'] and r['spell'] not in XP_ITEM_SPELLS]
+    if new:
+        sys.exit('XP food with a spell XP_ITEM_SPELLS lacks: add the spells whose text embeds '
+                 '1243969 in the Spell table: %s' % sorted(new))
+
+
 def xp_food(rows):
     """Every XP food and drink: (id, name, level, stat or None, value, kind
     of Well Fed as the aura names it). Highest level first."""
@@ -1084,6 +1117,8 @@ if __name__ == '__main__':
     rows = [r for r in rows if r['cls'] == 0]
     out, skipped = build(rows, misc)
     wellfed = load_wellfed(wellfed_src)
+    if build_id != '70959':
+        check_xp_lines(rows)
     out['XP_FOOD'] = xp_food(rows)
     out['POISONS'], out['POISON_LABELS'], poison_skipped = poisons(rows)
     skipped.extend(poison_skipped)
